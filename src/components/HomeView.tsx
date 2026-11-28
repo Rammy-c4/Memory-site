@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ArrowUpRight, Maximize2 } from 'lucide-react';
+import { ArrowUpRight, MapPin, Maximize2 } from 'lucide-react';
 import { useGSAP } from '@gsap/react';
 import {
   GSAP_DURATION,
@@ -13,10 +13,11 @@ import type { ArchiveEvent, CuratedCollection, MediaItem, PublicRoute } from '..
 import {
   formatEditorialDate,
   getEventYear,
-  getHistoricalEvents,
 } from '../utils/archiveLogic';
+import { buildMemoryJourneyEvents } from '../utils/cinematic3d';
 import { preloadEventAssets, preloadImage } from '../utils/imagePreload';
 import { captureElementRect, type RectBox } from '../utils/motion';
+import { AmbientParticlesCanvas } from './AmbientParticlesCanvas';
 import { ArchivalImage } from './ArchivalImage';
 import { ArchiveShelfHero } from './ArchiveShelfHero';
 import {
@@ -25,10 +26,9 @@ import {
 } from './InteractiveDepth';
 import {
   BlurText,
-  ScrollStack,
-  ScrollStackItem,
   TiltedCard,
 } from './reactbits';
+import { ScrollMemoryJourney } from './ScrollMemoryJourney';
 import { VideoCinemaCard } from './VideoCinemaCard';
 
 interface HomeViewProps {
@@ -51,7 +51,15 @@ export function HomeView({
 }: HomeViewProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const recentEvents = events.filter((e) => !e.historical).slice(0, 4);
-  const historicalEvents = getHistoricalEvents(events);
+  const journeyEvents = buildMemoryJourneyEvents(events, 6);
+  const archiveYearSpan =
+    journeyEvents.length > 1
+      ? `${getEventYear(journeyEvents[0].date)} — ${getEventYear(
+          journeyEvents[journeyEvents.length - 1].date
+        )}`
+      : journeyEvents[0]
+        ? getEventYear(journeyEvents[0].date)
+        : '';
   const [selectedCollectionId, setSelectedCollectionId] = useState<string>(
     collections[0]?.id ?? ''
   );
@@ -60,6 +68,10 @@ export function HomeView({
     collections.some((c) => c.id === selectedCollectionId)
       ? selectedCollectionId
       : (collections[0]?.id ?? '');
+  const activeCollectionIdx = Math.max(
+    0,
+    collections.findIndex((c) => c.id === activeCollectionId)
+  );
 
   // Deduplicated photo gallery plates from published events
   const galleryPlates = events
@@ -184,8 +196,25 @@ export function HomeView({
                       </ScrollParallaxFrame>
                       <div
                         aria-hidden="true"
-                        className="absolute inset-0 bg-gradient-to-t from-[#241610]/36 via-transparent to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-500 ease-out pointer-events-none"
+                        className="absolute inset-0 bg-gradient-to-t from-[#241610]/55 via-[#241610]/12 to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-500 ease-out pointer-events-none"
                       />
+                      {(event.venue || event.location) && (
+                        <div
+                          aria-hidden="true"
+                          data-depth-overlay="true"
+                          className="hidden sm:flex flex-col gap-0.5 absolute bottom-3.5 left-3.5 right-24 px-3.5 py-2 rounded-xl liquid-glass-dark text-[#FAF6EE] opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 transition-[opacity,translate] duration-400 ease-out pointer-events-none"
+                        >
+                          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#99CBF0] truncate">
+                            <MapPin className="w-3 h-3 shrink-0" />
+                            {[event.venue, event.location].filter(Boolean).join(', ')}
+                          </span>
+                          {event.coverImageCaption && (
+                            <span className="text-[11px] text-[#FAF6EE]/88 line-clamp-1">
+                              {event.coverImageCaption}
+                            </span>
+                          )}
+                        </div>
+                      )}
                       <span
                         aria-hidden="true"
                         data-depth-overlay="true"
@@ -285,8 +314,10 @@ export function HomeView({
             </div>
 
             <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-start">
-              {collections.map((collection) => {
+              {collections.map((collection, idx) => {
                 const isSelected = activeCollectionId === collection.id;
+                const arcAngleDeg =
+                  idx < activeCollectionIdx ? 4.5 : idx > activeCollectionIdx ? -4.5 : 0;
                 return (
                   <div
                     key={collection.id}
@@ -294,7 +325,10 @@ export function HomeView({
                       isSelected ? 'lg:col-span-6' : 'lg:col-span-3'
                     }`}
                   >
-                    <LayeredCollectionCard isSelected={isSelected}>
+                    <LayeredCollectionCard
+                      isSelected={isSelected}
+                      arcAngleDeg={arcAngleDeg}
+                    >
                       <TiltedCard intensity={0.72} sheenTone="cream">
                         <button
                           type="button"
@@ -439,9 +473,14 @@ export function HomeView({
       {videoHighlights.length > 0 && (
         <section
           aria-label="Video Highlights"
-          className="bg-[#241610] text-[#FAF6EE] py-20 sm:py-24 border-t border-[#38231A]"
+          className="relative bg-[#241610] text-[#FAF6EE] py-20 sm:py-24 border-t border-[#38231A] overflow-x-clip"
         >
-          <div className="archive-container">
+          <AmbientParticlesCanvas
+            accentCategory="Performance"
+            tone="dark"
+            className="absolute inset-0 w-full h-full z-0"
+          />
+          <div className="archive-container relative z-10">
             <div className="flex items-end justify-between gap-4 pb-6 border-b border-[#3D271D]">
               <BlurText
                 text="Video Highlights"
@@ -489,12 +528,12 @@ export function HomeView({
         </section>
       )}
 
-      {/* 6. OUR HISTORY — Layered ScrollStack Archival Milestones */}
-      {historicalEvents.length > 0 && (
+      {/* 6. OUR HISTORY — Scroll-Driven 3D Archive Memory Journey */}
+      {journeyEvents.length > 0 && (
         <section
           id="historical-memories"
           aria-label="Our History"
-          className="bg-[#F2EAE0] text-[#241610] border-t border-[#E3D6C6] py-20 sm:py-24 scroll-mt-20"
+          className="relative bg-[#F2EAE0] text-[#241610] border-t border-[#E3D6C6] py-20 sm:py-24 scroll-mt-20 overflow-x-clip"
         >
           <div className="archive-container">
             <div className="flex items-end justify-between gap-4 pb-6 border-b border-[#DFD1C0]">
@@ -504,68 +543,17 @@ export function HomeView({
                 as="h2"
                 className="font-serif text-4xl sm:text-[44px] font-normal tracking-[-0.01em] text-[#241610]"
               />
-              <span className="font-mono text-xs text-[#846A5A] tabular-nums">
-                1998 — 2012
-              </span>
+              {archiveYearSpan && (
+                <span className="font-mono text-xs text-[#846A5A] tabular-nums">
+                  {archiveYearSpan}
+                </span>
+              )}
             </div>
 
-            <ScrollStack className="mt-12">
-              {historicalEvents.map((event, idx) => (
-                <ScrollStackItem
-                  key={event.id}
-                  year={getEventYear(event.date)}
-                  index={idx}
-                  total={historicalEvents.length}
-                  photoSlot={
-                    <TiltedCard intensity={0.78} sheenTone="cream">
-                      <button
-                        type="button"
-                        onPointerEnter={() => preloadEventAssets(event, 2)}
-                        onFocus={() => preloadEventAssets(event, 2)}
-                        onClick={() => onNavigate({ view: 'event', slug: event.slug })}
-                        aria-label={`Open event: ${event.title}`}
-                        className="group relative block w-full aspect-[16/10] overflow-hidden bg-[#EFE6DA] p-2 bg-[#FFFDF8] border border-[#DFD1C0] hover:border-[#75B6E2] archive-card-surface cursor-pointer text-left"
-                      >
-                        <div className="relative w-full h-full overflow-hidden">
-                          <ArchivalImage
-                            src={event.coverImageUrl}
-                            alt={event.title}
-                            skeletonTone="light"
-                            className="w-full h-full"
-                            imgClassName="archive-media-zoom"
-                          />
-                        </div>
-                      </button>
-                    </TiltedCard>
-                  }
-                  metaSlot={
-                    <div>
-                      <h3 className="font-serif text-3xl sm:text-4xl font-normal text-[#241610] leading-tight">
-                        {event.title}
-                      </h3>
-                      <p className="mt-2 font-mono text-xs text-[#846A5A] tabular-nums">
-                        {formatEditorialDate(event.date)} · {event.venue}
-                      </p>
-                      <div className="mt-6">
-                        <button
-                          type="button"
-                          onPointerEnter={() => preloadEventAssets(event, 2)}
-                          onFocus={() => preloadEventAssets(event, 2)}
-                          onClick={() => onNavigate({ view: 'event', slug: event.slug })}
-                          className="group/hist inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#FFFDF8] border border-[#DFD1C0] text-[#241610] text-xs font-medium hover:border-[#75B6E2] hover:text-[#3B85B8] transition-colors duration-200 cursor-pointer"
-                        >
-                          <span>View milestone</span>
-                          <ArrowUpRight
-                            className="w-3.5 h-3.5 text-[#3B85B8] transition-transform duration-200 group-hover/hist:translate-x-0.5 group-hover/hist:-translate-y-0.5"
-                            aria-hidden="true"
-                          />
-                        </button>
-                      </div>
-                    </div>
-                  }
-                />
-              ))}
-            </ScrollStack>
+            <ScrollMemoryJourney
+              events={events}
+              onOpenEvent={(event) => onNavigate({ view: 'event', slug: event.slug })}
+            />
           </div>
         </section>
       )}

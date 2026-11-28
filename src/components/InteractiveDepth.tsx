@@ -87,16 +87,20 @@ export function ScrollParallaxFrame({
 interface LayeredCollectionCardProps {
   children: ReactNode;
   isSelected?: boolean;
+  /** Subtle horizontal 3D arc angle (e.g., +4 left flank, -4 right flank) for memory-ring depth */
+  arcAngleDeg?: number;
   className?: string;
 }
 
 /**
  * Distinct interaction for Explore Events category/collection cards:
- * two subtle archival backing sheets fan apart in 3D perspective using GSAP.
+ * two subtle archival backing sheets fan apart in 3D perspective using GSAP,
+ * while flanking collections angle gently inward like an archival memory arc.
  */
 export function LayeredCollectionCard({
   children,
   isSelected = false,
+  arcAngleDeg = 0,
   className = '',
 }: LayeredCollectionCardProps) {
   const enabled = useFinePointerDesktop();
@@ -142,12 +146,13 @@ export function LayeredCollectionCard({
     gsap.to(front, {
       y: elevated ? -5 : 0,
       rotationX: elevated && enabled ? 2.2 : 0,
-      scale: elevated ? 1.006 : 1,
+      rotationY: !elevated && enabled ? arcAngleDeg : 0,
+      scale: elevated ? 1.008 : 0.988,
       duration: frontDuration,
       ease,
       overwrite: 'auto',
     });
-  }, [elevated, enabled]);
+  }, [elevated, enabled, arcAngleDeg]);
 
   return (
     <div

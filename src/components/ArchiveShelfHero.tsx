@@ -23,6 +23,8 @@ import {
   wrapIndex,
   type SpringAxis,
 } from '../utils/motion';
+import { computeHeroCompanionPose } from '../utils/cinematic3d';
+import { AmbientParticlesCanvas } from './AmbientParticlesCanvas';
 import { ArchivalImage } from './ArchivalImage';
 import { Magnet, useFinePointerDesktop } from './reactbits';
 
@@ -100,6 +102,11 @@ export function ArchiveShelfHero({
   const midFrameRef = useRef<HTMLDivElement | null>(null);
   const contentLayerRef = useRef<HTMLDivElement | null>(null);
   const spotlightRef = useRef<HTMLDivElement | null>(null);
+  const prevPlateRef = useRef<HTMLButtonElement | null>(null);
+  const nextPlateRef = useRef<HTMLButtonElement | null>(null);
+  const hoveredPlateRef = useRef<'prev' | 'next' | null>(null);
+  const frozenPhaseRef = useRef<{ prev: number; next: number }>({ prev: 0, next: 0 });
+  const scrollProgressRef = useRef(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const manualPauseTimerRef = useRef<number | null>(null);
 
@@ -359,6 +366,108 @@ export function ArchiveShelfHero({
     { scope: sectionRef, dependencies: [shouldReduceMotion] }
   );
 
+  // Subtle ambient 3D floating + scroll upward drift for the two companion memory plates (desktop lg+ only)
+  useEffect(() => {
+    if (shouldReduceMotion || getPrefersReducedMotion() || slides.length <= 1) {
+      if (prevPlateRef.current) prevPlateRef.current.style.transform = '';
+      if (nextPlateRef.current) nextPlateRef.current.style.transform = '';
+      return;
+    }
+
+    const mq = window.matchMedia('(min-width: 1024px)');
+    let isDesktop = mq.matches;
+    const onMqChange = () => {
+      isDesktop = mq.matches;
+      if (!isDesktop) {
+        if (prevPlateRef.current) prevPlateRef.current.style.transform = '';
+        if (nextPlateRef.current) nextPlateRef.current.style.transform = '';
+      }
+    };
+    mq.addEventListener('change', onMqChange);
+
+    let rafId = 0;
+    let isPageActive = !document.hidden;
+
+    const updateScrollProgress = () => {
+      const sec = sectionRef.current;
+      if (!sec) return;
+      const rect = sec.getBoundingClientRect();
+      const total = Math.max(1, rect.height);
+      scrollProgressRef.current = Math.max(0, Math.min(1, -rect.top / total));
+    };
+    updateScrollProgress();
+    window.addEventListener('scroll', updateScrollProgress, { passive: true });
+
+    const floatTick = (now: number) => {
+      rafId = 0;
+      if (!isDesktop || !isInViewport || !isPageActive) return;
+
+      const phaseSec = now / 1000;
+      const s = pointerStateRef.current;
+      const scrollProg = scrollProgressRef.current;
+      const hoveredPlate = hoveredPlateRef.current;
+
+      if (prevPlateRef.current) {
+        if (hoveredPlate !== 'prev') {
+          frozenPhaseRef.current.prev = phaseSec;
+        }
+        const p = computeHeroCompanionPose(
+          'prev',
+          hoveredPlate === 'prev' ? 0 : s.tiltX.value,
+          hoveredPlate === 'prev' ? 0 : s.tiltY.value,
+          hoveredPlate === 'prev' ? 0 : s.active.value,
+          frozenPhaseRef.current.prev,
+          scrollProg,
+          false
+        );
+        prevPlateRef.current.style.transform = `translate3d(${p.x}px, ${p.y}px, ${p.z}px) rotateX(${p.rotateX}deg) rotateY(${p.rotateY}deg) rotateZ(${p.rotateZ}deg)`;
+      }
+
+      if (nextPlateRef.current) {
+        if (hoveredPlate !== 'next') {
+          frozenPhaseRef.current.next = phaseSec;
+        }
+        const n = computeHeroCompanionPose(
+          'next',
+          hoveredPlate === 'next' ? 0 : s.tiltX.value,
+          hoveredPlate === 'next' ? 0 : s.tiltY.value,
+          hoveredPlate === 'next' ? 0 : s.active.value,
+          frozenPhaseRef.current.next,
+          scrollProg,
+          false
+        );
+        nextPlateRef.current.style.transform = `translate3d(${n.x}px, ${n.y}px, ${n.z}px) rotateX(${n.rotateX}deg) rotateY(${n.rotateY}deg) rotateZ(${n.rotateZ}deg)`;
+      }
+
+      rafId = window.requestAnimationFrame(floatTick);
+    };
+
+    const start = () => {
+      if (!rafId && isDesktop && isInViewport && isPageActive) {
+        rafId = window.requestAnimationFrame(floatTick);
+      }
+    };
+
+    const onVisibility = () => {
+      isPageActive = !document.hidden;
+      if (isPageActive) start();
+      else if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    start();
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      mq.removeEventListener('change', onMqChange);
+      window.removeEventListener('scroll', updateScrollProgress);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [shouldReduceMotion, slides.length, isInViewport]);
+
   const handleHeroPointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (!pointerDepthEnabled || e.pointerType !== 'mouse') return;
@@ -547,6 +656,10 @@ export function ArchiveShelfHero({
   );
 
   const activeSlide = slides[activeIndex] ?? slides[0];
+  const prevSlide =
+    slides.length > 2 ? slides[wrapIndex(activeIndex - 1, slides.length)] : null;
+  const nextSlide =
+    slides.length > 1 ? slides[wrapIndex(activeIndex + 1, slides.length)] : null;
 
   if (!activeSlide) {
     return null;
@@ -574,9 +687,16 @@ export function ArchiveShelfHero({
           setIsFocusWithin(false);
         }
       }}
-      className="relative bg-[#FAF6EE] pt-20 sm:pt-24 pb-10 sm:pb-14 border-b border-[#E6DACB]"
+      className="relative bg-[#FAF6EE] pt-20 sm:pt-24 pb-10 sm:pb-14 border-b border-[#E6DACB] overflow-x-clip"
     >
-      <div className="archive-container">
+      {/* Subtle 3-Depth Ambient Light Motes behind Hero Showcase */}
+      <AmbientParticlesCanvas
+        accentCategory={currentEvent.category}
+        tone="light"
+        className="absolute inset-0 w-full h-full z-0"
+      />
+
+      <div className="archive-container relative z-10">
         {/* Framed Archival Mat Container (untransformed perspective stage) */}
         <div
           ref={frameOuterRef}
@@ -660,6 +780,87 @@ export function ArchiveShelfHero({
                 }}
                 className="absolute inset-0 pointer-events-none z-[4]"
               />
+            )}
+
+            {/* Floating Layered 3D Companion Memory Plates (desktop lg+, distinct translateZ depths) */}
+            {(prevSlide || nextSlide) && (
+              <div
+                style={{ perspective: '1200px', transformStyle: 'preserve-3d' }}
+                className="hidden lg:block absolute top-20 right-10 xl:right-12 w-[346px] xl:w-[392px] h-[272px] xl:h-[304px] z-[15] pointer-events-none"
+              >
+                {prevSlide && (
+                  <button
+                    ref={prevPlateRef}
+                    type="button"
+                    data-testid="hero-depth-plate-prev"
+                    onMouseEnter={() => {
+                      hoveredPlateRef.current = 'prev';
+                    }}
+                    onMouseLeave={() => {
+                      if (hoveredPlateRef.current === 'prev') hoveredPlateRef.current = null;
+                    }}
+                    onClick={() => goToRelative(-1, true)}
+                    aria-label={`View previous memory: ${prevSlide.event.title}`}
+                    className="pointer-events-auto group/plate absolute top-0 left-0 w-[166px] xl:w-[186px] p-1.5 rounded-[14px] bg-[#FFFDF8]/92 border border-[#FAF6EE]/45 shadow-[0_22px_46px_-18px_rgba(15,8,5,0.62)] hover:border-[#75B6E2] transition-colors duration-300 cursor-pointer text-left"
+                  >
+                    <div className="relative aspect-[4/3] w-full rounded-[9px] overflow-hidden bg-[#241610]">
+                      <img
+                        src={prevSlide.imageUrl}
+                        alt={prevSlide.event.title}
+                        loading="eager"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover group-hover/plate:scale-105 transition-transform duration-500 ease-out"
+                      />
+                    </div>
+                    <div className="px-1.5 pt-1.5 pb-0.5 flex items-center justify-between gap-2">
+                      <span className="truncate font-serif text-[13px] text-[#241610] leading-tight">
+                        {prevSlide.event.title}
+                      </span>
+                      <span className="font-mono text-[9px] text-[#846A5A] tabular-nums shrink-0">
+                        {getEventYear(prevSlide.event.date)}
+                      </span>
+                    </div>
+                  </button>
+                )}
+
+                {nextSlide && (
+                  <button
+                    ref={nextPlateRef}
+                    type="button"
+                    data-testid="hero-depth-plate-next"
+                    onMouseEnter={() => {
+                      hoveredPlateRef.current = 'next';
+                    }}
+                    onMouseLeave={() => {
+                      if (hoveredPlateRef.current === 'next') hoveredPlateRef.current = null;
+                    }}
+                    onClick={() => goToRelative(1, true)}
+                    aria-label={`View next memory: ${nextSlide.event.title}`}
+                    className="pointer-events-auto group/plate absolute bottom-0 right-0 w-[192px] xl:w-[214px] p-1.5 rounded-[15px] bg-[#FFFDF8]/96 border border-[#FAF6EE]/65 shadow-[0_30px_60px_-20px_rgba(15,8,5,0.72),0_0_0_1px_rgba(117,182,226,0.18)] hover:border-[#75B6E2] transition-colors duration-300 cursor-pointer text-left"
+                  >
+                    <div className="relative aspect-[16/10] w-full rounded-[10px] overflow-hidden bg-[#241610]">
+                      <img
+                        src={nextSlide.imageUrl}
+                        alt={nextSlide.event.title}
+                        loading="eager"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover group-hover/plate:scale-105 transition-transform duration-500 ease-out"
+                      />
+                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full liquid-glass-dark font-mono text-[9px] uppercase tracking-[0.12em] text-[#FAF6EE]">
+                        Up next
+                      </span>
+                    </div>
+                    <div className="px-1.5 pt-1.5 pb-0.5 flex items-center justify-between gap-2">
+                      <span className="truncate font-serif text-sm text-[#241610] leading-tight">
+                        {nextSlide.event.title}
+                      </span>
+                      <span className="font-mono text-[9px] text-[#3B85B8] tabular-nums shrink-0">
+                        {getEventYear(nextSlide.event.date)}
+                      </span>
+                    </div>
+                  </button>
+                )}
+              </div>
             )}
 
             {/* Foreground Metadata & Controls (Foreground Depth Plane) */}

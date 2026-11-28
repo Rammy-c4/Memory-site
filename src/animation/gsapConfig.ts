@@ -59,12 +59,12 @@ export interface LenisConfigOptions {
  */
 export function getLenisOptions(): LenisConfigOptions {
   return {
-    duration: 1.12,
+    duration: 0.78,
     easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
     orientation: 'vertical',
     gestureOrientation: 'vertical',
     smoothWheel: true,
-    wheelMultiplier: 0.92,
+    wheelMultiplier: 1.0,
     touchMultiplier: 1.4,
     autoRaf: false,
   };

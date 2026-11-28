@@ -36,24 +36,27 @@ interface MediaViewerModalProps {
 const slideVariants = {
   enter: (direction: number) => ({
     opacity: 0,
-    x: direction * 38,
-    scale: 0.985,
+    x: direction * 54,
+    rotateY: direction * -7.5,
+    scale: 0.96,
   }),
   center: {
     opacity: 1,
     x: 0,
+    rotateY: 0,
     scale: 1,
     transition: {
-      duration: 0.34,
+      duration: 0.42,
       ease: EASE_EDITORIAL,
     },
   },
   exit: (direction: number) => ({
     opacity: 0,
-    x: direction * -38,
-    scale: 0.985,
+    x: direction * -54,
+    rotateY: direction * 7.5,
+    scale: 0.96,
     transition: {
-      duration: 0.2,
+      duration: 0.24,
       ease: EASE_EDITORIAL,
     },
   }),
@@ -312,7 +315,10 @@ export function MediaViewerModal({
           </div>
 
           {/* Stage */}
-          <div className="relative flex-1 min-h-0 flex items-center justify-center px-4 sm:px-20 py-5 overflow-hidden">
+          <div
+            style={{ perspective: '1400px' }}
+            className="relative flex-1 min-h-0 flex items-center justify-center px-4 sm:px-20 py-5 overflow-hidden"
+          >
             {items.length > 1 && (
               <button
                 type="button"

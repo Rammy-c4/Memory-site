@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, Search, X } from 'lucide-react';
+import { ArrowUpRight, MapPin, Search, X } from 'lucide-react';
 import {
   Flip,
   GSAP_EASE,
@@ -362,8 +362,25 @@ export function ExploreView({
                       />
                       <div
                         aria-hidden="true"
-                        className="absolute inset-0 bg-gradient-to-t from-[#241610]/34 via-transparent to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-500 ease-out pointer-events-none"
+                        className="absolute inset-0 bg-gradient-to-t from-[#241610]/55 via-[#241610]/12 to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-500 ease-out pointer-events-none"
                       />
+                      {(event.venue || event.location) && (
+                        <div
+                          aria-hidden="true"
+                          data-depth-overlay="true"
+                          className="hidden sm:flex flex-col gap-0.5 absolute bottom-3.5 left-3.5 right-24 px-3.5 py-2 rounded-xl liquid-glass-dark text-[#FAF6EE] opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 transition-[opacity,translate] duration-400 ease-out pointer-events-none"
+                        >
+                          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#99CBF0] truncate">
+                            <MapPin className="w-3 h-3 shrink-0" />
+                            {[event.venue, event.location].filter(Boolean).join(', ')}
+                          </span>
+                          {event.coverImageCaption && (
+                            <span className="text-[11px] text-[#FAF6EE]/88 line-clamp-1">
+                              {event.coverImageCaption}
+                            </span>
+                          )}
+                        </div>
+                      )}
                       <span
                         aria-hidden="true"
                         data-depth-overlay="true"
