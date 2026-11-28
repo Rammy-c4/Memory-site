@@ -1,0 +1,6 @@
+{
+  "name": "Moments — Digital Event Archive",
+  "description": "A public editorial digital archive preserving and showcasing events, photographs, videos, achievements, and memorable experiences.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,200 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Warm Cream, Chocolate Brown & Baby-Blue Archival Palette */
+  --color-paper: #FAF6EE;
+  --color-paper-elevated: #FFFDF8;
+  --color-paper-subtle: #F2EAE0;
+  --color-paper-border: #DFD1C0;
+
+  --color-ink: #241610;
+  --color-ink-deep: #1D120D;
+  --color-ink-muted: #5C4538;
+  --color-ink-faint: #846A5A;
+
+  --color-accent: #75B6E2;
+  --color-accent-text: #3B85B8;
+  --color-accent-light: #99CBF0;
+  --color-accent-soft: #EAF4FB;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+  }
+
+  .lenis.lenis-stopped {
+    overflow: clip;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent-text);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes archival-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.archival-shimmer-dark {
+  background: linear-gradient(
+    100deg,
+    #241610 20%,
+    #352118 48%,
+    #241610 76%
+  );
+  background-size: 220% 100%;
+  animation: archival-shimmer 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.archival-shimmer-light {
+  background: linear-gradient(
+    100deg,
+    #efe6da 20%,
+    #faf6ee 48%,
+    #efe6da 76%
+  );
+  background-size: 220% 100%;
+  animation: archival-shimmer 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@layer components {
+  /* Slightly expanded desktop container (1480px vs previous 1360px) preserving balanced margins and mobile/tablet spacing */
+  .archive-container {
+    width: 100%;
+    max-width: 1480px;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  @media (min-width: 640px) {
+    .archive-container {
+      padding-inline: 2rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .archive-container {
+      padding-inline: 2.5rem;
+    }
+  }
+
+  /* Restored Frosted Liquid-Glass Surfaces */
+  .liquid-glass {
+    background: rgba(255, 253, 248, 0.84);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+    backdrop-filter: blur(18px) saturate(135%);
+    border: 1px solid rgba(223, 209, 192, 0.85);
+    box-shadow:
+      0 10px 28px -18px rgba(36, 22, 16, 0.24),
+      0 2px 8px -3px rgba(36, 22, 16, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+
+  .liquid-glass-dark {
+    background: rgba(36, 22, 16, 0.72);
+    -webkit-backdrop-filter: blur(16px) saturate(135%);
+    backdrop-filter: blur(16px) saturate(135%);
+    border: 1px solid rgba(250, 246, 238, 0.16);
+    box-shadow:
+      0 14px 32px -18px rgba(15, 8, 5, 0.65),
+      inset 0 1px 0 rgba(250, 246, 238, 0.12);
+  }
+
+  /* Subtle warm elevation & smooth media zoom */
+  .archive-card-surface {
+    transition:
+      border-color 460ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow:
+      0 1px 2px rgba(36, 22, 16, 0.04),
+      0 12px 28px -22px rgba(36, 22, 16, 0.18);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .archive-card-surface:hover {
+      box-shadow:
+        0 8px 20px -12px rgba(36, 22, 16, 0.14),
+        0 24px 48px -26px rgba(36, 22, 16, 0.24);
+    }
+  }
+
+  .archive-media-zoom {
+    transition: scale 680ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform: translate3d(var(--tilt-media-x, 0px), var(--tilt-media-y, 0px), 0);
+    scale: 1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    /* Fallback CSS zoom for images outside spring-driven TiltedCard wrappers */
+    .group:hover .archive-media-zoom {
+      scale: 1.055;
+    }
+
+    /* Inside spring-driven TiltedCards, magnification and counter-parallax share
+       the exact same rAF spring curve with zero conflicting CSS transition */
+    [data-tilt-spring="active"] .archive-media-zoom,
+    [data-tilt-spring="active"] .group:hover .archive-media-zoom {
+      transition: none;
+      scale: 1;
+      transform: translate3d(var(--tilt-media-x, 0px), var(--tilt-media-y, 0px), 0)
+        scale(var(--tilt-media-scale, 1));
+    }
+
+    [data-depth-overlay] {
+      transform: translate3d(var(--tilt-overlay-x, 0px), var(--tilt-overlay-y, 0px), 0);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
