@@ -396,7 +396,7 @@ export function ArchivalVideoPlayer({ item }: ArchivalVideoPlayerProps) {
         }
       }}
       onFocusCapture={() => revealControls(false)}
-      className="relative w-full max-w-5xl aspect-video rounded-2xl bg-[#120B08] border border-[#FAF6EE]/14 overflow-hidden shadow-[0_32px_90px_-28px_rgba(0,0,0,0.9)] select-none"
+      className="relative w-full max-w-5xl aspect-video rounded-[24px] bg-[#151C24] border border-[#DCE8F4]/18 overflow-hidden shadow-[0_32px_90px_-28px_rgba(0,0,0,0.88)] select-none"
     >
       {activeNativeMode ? (
         <video
@@ -447,10 +447,10 @@ export function ArchivalVideoPlayer({ item }: ArchivalVideoPlayerProps) {
             setIsBuffering(false);
             setErrorMessage('The video stream could not be loaded.');
           }}
-          className="w-full h-full object-contain bg-[#120B08]"
+          className="w-full h-full object-contain bg-[#151C24]"
         />
       ) : (
-        <div className="relative w-full h-full overflow-hidden bg-[#120B08]">
+        <div className="relative w-full h-full overflow-hidden bg-[#151C24]">
           <img
             ref={reelImageRef}
             src={hasStarted ? activeReelSrc : posterUrl}
@@ -461,7 +461,7 @@ export function ArchivalVideoPlayer({ item }: ArchivalVideoPlayerProps) {
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#120B08]/82 via-transparent to-[#120B08]/26 pointer-events-none"
+            className="absolute inset-0 bg-gradient-to-t from-[#121820]/82 via-transparent to-[#121820]/26 pointer-events-none"
           />
         </div>
       )}
@@ -472,13 +472,13 @@ export function ArchivalVideoPlayer({ item }: ArchivalVideoPlayerProps) {
           controlsVisible ? 'opacity-100' : 'opacity-0'
         }`}
       >
-        <span className="liquid-glass-dark inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full font-mono text-[10px] uppercase tracking-[0.14em] text-[#FAF6EE]/90">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#75B6E2]" aria-hidden="true" />
+        <span className="liquid-glass-dark inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full font-mono text-[10px] uppercase tracking-[0.14em] text-[#F5F2EC]/90">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#9BC0E0]" aria-hidden="true" />
           <span>{activeNativeMode ? 'Archival Film' : 'Archival Reel'}</span>
         </span>
 
         {!activeNativeMode && reelFrames.length > 1 && (
-          <span className="liquid-glass-dark px-3.5 py-1.5 rounded-full font-mono text-[11px] text-[#DFD1C0] tabular-nums">
+          <span className="liquid-glass-dark px-3.5 py-1.5 rounded-full font-mono text-[11px] text-[#C8D3DE] tabular-nums">
             Frame {activeReelIndex + 1} / {reelFrames.length}
           </span>
         )}
@@ -493,7 +493,7 @@ export function ArchivalVideoPlayer({ item }: ArchivalVideoPlayerProps) {
           className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer group focus:outline-none"
         >
           <span
-            className={`w-18 h-18 sm:w-20 sm:h-20 rounded-full liquid-glass-dark flex items-center justify-center text-[#FAF6EE] transition-all duration-300 group-hover:bg-[#75B6E2] group-hover:text-[#160E0A] group-hover:border-[#75B6E2] group-hover:scale-105 ${
+            className={`w-18 h-18 sm:w-20 sm:h-20 rounded-full liquid-glass-dark flex items-center justify-center text-[#F5F2EC] transition-all duration-300 group-hover:bg-[#9BC0E0] group-hover:text-[#1B232C] group-hover:border-[#9BC0E0] group-hover:scale-105 ${
               isPlaying && !controlsVisible
                 ? 'opacity-0 scale-90 pointer-events-none'
                 : isPlaying
@@ -515,10 +515,10 @@ export function ArchivalVideoPlayer({ item }: ArchivalVideoPlayerProps) {
         <div
           role="status"
           aria-live="polite"
-          className="absolute inset-0 z-20 flex items-center justify-center bg-[#120B08]/45 pointer-events-none"
+          className="absolute inset-0 z-20 flex items-center justify-center bg-[#121820]/45 pointer-events-none"
         >
-          <div className="liquid-glass-dark px-4 py-2.5 rounded-full inline-flex items-center gap-2.5 text-xs font-mono text-[#FAF6EE]">
-            <Loader2 className="w-4 h-4 text-[#75B6E2] animate-spin" aria-hidden="true" />
+          <div className="liquid-glass-dark px-4 py-2.5 rounded-full inline-flex items-center gap-2.5 text-xs font-mono text-[#F5F2EC]">
+            <Loader2 className="w-4 h-4 text-[#9BC0E0] animate-spin" aria-hidden="true" />
             <span>Buffering…</span>
           </div>
         </div>
@@ -528,15 +528,15 @@ export function ArchivalVideoPlayer({ item }: ArchivalVideoPlayerProps) {
       {errorMessage && (
         <div
           role="alert"
-          className="absolute inset-0 z-30 flex items-center justify-center bg-[#160E0A]/92 p-6 text-center"
+          className="absolute inset-0 z-30 flex items-center justify-center bg-[#151C24]/92 p-6 text-center"
         >
           <div className="max-w-md space-y-4">
-            <div className="w-12 h-12 rounded-full bg-[#241610] border border-[#75B6E2]/40 text-[#75B6E2] mx-auto flex items-center justify-center">
+            <div className="w-12 h-12 rounded-full bg-[#1E2834] border border-[#9BC0E0]/40 text-[#B9D4EC] mx-auto flex items-center justify-center">
               <AlertCircle className="w-6 h-6" aria-hidden="true" />
             </div>
             <div>
-              <p className="font-serif text-xl text-[#FAF6EE]">Video playback unavailable</p>
-              <p className="mt-1.5 text-xs sm:text-sm text-[#C4B2A4] leading-relaxed">
+              <p className="font-serif text-xl text-[#F5F2EC]">Video playback unavailable</p>
+              <p className="mt-1.5 text-xs sm:text-sm text-[#C8D3DE] leading-relaxed">
                 {errorMessage}
               </p>
             </div>
@@ -544,7 +544,7 @@ export function ArchivalVideoPlayer({ item }: ArchivalVideoPlayerProps) {
               <button
                 type="button"
                 onClick={handleRetry}
-                className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#75B6E2] text-[#160E0A] text-xs font-medium hover:bg-[#FAF6EE] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#9BC0E0] text-[#1B232C] text-xs font-medium hover:bg-[#B9D4EC] transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 Retry video
@@ -556,7 +556,7 @@ export function ArchivalVideoPlayer({ item }: ArchivalVideoPlayerProps) {
                     setErrorMessage(null);
                     setUseReelFallback(true);
                   }}
-                  className="inline-flex items-center gap-2 px-5 py-2 rounded-full liquid-glass-dark text-[#FAF6EE] text-xs font-medium hover:text-[#75B6E2] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2 rounded-full liquid-glass-dark text-[#F5F2EC] text-xs font-medium hover:text-[#B9D4EC] transition-colors cursor-pointer"
                 >
                   View archival stills
                 </button>
@@ -568,7 +568,7 @@ export function ArchivalVideoPlayer({ item }: ArchivalVideoPlayerProps) {
 
       {/* Auto-Hiding Control Bar */}
       <div
-        className={`absolute inset-x-0 bottom-0 z-20 px-3.5 sm:px-5 pb-3.5 sm:pb-4 pt-10 bg-gradient-to-t from-[#120B08]/95 via-[#120B08]/70 to-transparent transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`absolute inset-x-0 bottom-0 z-20 px-3.5 sm:px-5 pb-3.5 sm:pb-4 pt-10 bg-gradient-to-t from-[#121820]/95 via-[#121820]/70 to-transparent transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           controlsVisible
             ? 'opacity-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 translate-y-2 pointer-events-none'
@@ -585,23 +585,23 @@ export function ArchivalVideoPlayer({ item }: ArchivalVideoPlayerProps) {
               onPointerCancel={handleProgressPointerUp}
               className="relative w-full h-5 flex items-center cursor-pointer group/seek touch-none"
             >
-              <div className="relative w-full h-1.5 group-hover/seek:h-2 rounded-full bg-[#FAF6EE]/18 overflow-hidden transition-[height] duration-200">
+              <div className="relative w-full h-1.5 group-hover/seek:h-2 rounded-full bg-[#DCE8F4]/18 overflow-hidden transition-[height] duration-200">
                 <div
                   aria-hidden="true"
                   style={{ width: `${bufferedPercent}%` }}
-                  className="absolute inset-y-0 left-0 bg-[#FAF6EE]/30"
+                  className="absolute inset-y-0 left-0 bg-[#DCE8F4]/30"
                 />
                 <div
                   aria-hidden="true"
                   style={{ width: `${progressPercent}%` }}
-                  className="absolute inset-y-0 left-0 bg-[#75B6E2]"
+                  className="absolute inset-y-0 left-0 bg-[#9BC0E0]"
                 />
               </div>
 
               <span
                 aria-hidden="true"
                 style={{ left: `${progressPercent}%` }}
-                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-[#FAF6EE] border-2 border-[#75B6E2] shadow-[0_2px_10px_rgba(0,0,0,0.5)] transition-transform duration-150 group-hover/seek:scale-115 pointer-events-none"
+                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-[#F5F2EC] border-2 border-[#9BC0E0] shadow-[0_2px_10px_rgba(0,0,0,0.45)] transition-transform duration-150 group-hover/seek:scale-115 pointer-events-none"
               />
             </div>
 
@@ -624,7 +624,7 @@ export function ArchivalVideoPlayer({ item }: ArchivalVideoPlayerProps) {
                 type="button"
                 onClick={togglePlay}
                 aria-label={isPlaying ? 'Pause playback' : 'Play playback'}
-                className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#FAF6EE] text-[#160E0A] hover:bg-[#75B6E2] active:scale-95 transition-colors duration-200 cursor-pointer shrink-0"
+                className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#9BC0E0] text-[#1B232C] hover:bg-[#B9D4EC] active:scale-95 transition-colors duration-200 cursor-pointer shrink-0"
               >
                 {isPlaying ? (
                   <Pause className="w-4 h-4" aria-hidden="true" />
@@ -635,11 +635,11 @@ export function ArchivalVideoPlayer({ item }: ArchivalVideoPlayerProps) {
 
               <span
                 data-testid="video-time-display"
-                className="font-mono text-xs sm:text-[13px] text-[#FAF6EE]/92 tabular-nums whitespace-nowrap"
+                className="font-mono text-xs sm:text-[13px] text-[#F5F2EC]/92 tabular-nums whitespace-nowrap"
               >
                 {formatVideoTime(currentTime)}
-                <span className="text-[#FAF6EE]/40 mx-1">/</span>
-                <span className="text-[#C4B2A4]">{formatVideoTime(duration)}</span>
+                <span className="text-[#F5F2EC]/40 mx-1">/</span>
+                <span className="text-[#C8D3DE]">{formatVideoTime(duration)}</span>
               </span>
             </div>
 
@@ -649,7 +649,7 @@ export function ArchivalVideoPlayer({ item }: ArchivalVideoPlayerProps) {
                 onClick={toggleMute}
                 aria-label={isMuted || effectiveVolume === 0 ? 'Unmute audio' : 'Mute audio'}
                 aria-pressed={isMuted || effectiveVolume === 0}
-                className="inline-flex items-center justify-center w-10 h-10 rounded-full text-[#FAF6EE]/90 hover:text-[#75B6E2] hover:bg-[#FAF6EE]/10 transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center w-10 h-10 rounded-full text-[#F5F2EC]/90 hover:text-[#B9D4EC] hover:bg-[#DCE8F4]/10 transition-colors cursor-pointer"
               >
                 {isMuted || effectiveVolume === 0 ? (
                   <VolumeX className="w-4.5 h-4.5" aria-hidden="true" />
@@ -669,7 +669,7 @@ export function ArchivalVideoPlayer({ item }: ArchivalVideoPlayerProps) {
                   step={0.05}
                   value={effectiveVolume}
                   onChange={(e) => applyVolume(Number(e.target.value))}
-                  className="w-full h-1.5 accent-[#75B6E2] cursor-pointer"
+                  className="w-full h-1.5 accent-[#9BC0E0] cursor-pointer"
                 />
               </div>
 
@@ -678,7 +678,7 @@ export function ArchivalVideoPlayer({ item }: ArchivalVideoPlayerProps) {
                 onClick={toggleFullscreen}
                 aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
                 aria-pressed={isFullscreen}
-                className="inline-flex items-center justify-center w-10 h-10 rounded-full text-[#FAF6EE]/90 hover:text-[#75B6E2] hover:bg-[#FAF6EE]/10 transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center w-10 h-10 rounded-full text-[#F5F2EC]/90 hover:text-[#B9D4EC] hover:bg-[#DCE8F4]/10 transition-colors cursor-pointer"
               >
                 {isFullscreen ? (
                   <Minimize className="w-4.5 h-4.5" aria-hidden="true" />

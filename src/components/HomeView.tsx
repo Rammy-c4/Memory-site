@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import { ArrowUpRight, MapPin, Maximize2 } from 'lucide-react';
 import { useGSAP } from '@gsap/react';
 import {
@@ -9,31 +9,27 @@ import {
   getPrefersReducedMotion,
   gsap,
 } from '../animation/gsapConfig';
-import type { ArchiveEvent, CuratedCollection, MediaItem, PublicRoute } from '../types/archive';
+import type { ArchiveEvent, MediaItem, PublicRoute } from '../types/archive';
 import {
   formatEditorialDate,
-  getEventYear,
 } from '../utils/archiveLogic';
-import { buildMemoryJourneyEvents } from '../utils/cinematic3d';
-import { preloadEventAssets, preloadImage } from '../utils/imagePreload';
+import { preloadEventAssets } from '../utils/imagePreload';
 import { captureElementRect, type RectBox } from '../utils/motion';
 import { AmbientParticlesCanvas } from './AmbientParticlesCanvas';
 import { ArchivalImage } from './ArchivalImage';
 import { ArchiveShelfHero } from './ArchiveShelfHero';
-import {
-  LayeredCollectionCard,
-  ScrollParallaxFrame,
-} from './InteractiveDepth';
+import { ArchiveCircularTrail } from './ArchiveCircularTrail';
+import { ArchiveCinematicCurtains } from './ArchiveCinematicCurtains';
+import { ScrollChapterRail, type ScrollChapterItem } from './ScrollChapterRail';
+import { ScrollParallaxFrame } from './InteractiveDepth';
 import {
   BlurText,
   TiltedCard,
 } from './reactbits';
-import { ScrollMemoryJourney } from './ScrollMemoryJourney';
 import { VideoCinemaCard } from './VideoCinemaCard';
 
 interface HomeViewProps {
   events: ArchiveEvent[];
-  collections: CuratedCollection[];
   onNavigate: (route: PublicRoute) => void;
   onOpenMedia: (
     items: MediaItem[],
@@ -45,33 +41,19 @@ interface HomeViewProps {
 
 export function HomeView({
   events,
-  collections,
   onNavigate,
   onOpenMedia,
 }: HomeViewProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const recentEvents = events.filter((e) => !e.historical).slice(0, 4);
-  const journeyEvents = buildMemoryJourneyEvents(events, 6);
-  const archiveYearSpan =
-    journeyEvents.length > 1
-      ? `${getEventYear(journeyEvents[0].date)} — ${getEventYear(
-          journeyEvents[journeyEvents.length - 1].date
-        )}`
-      : journeyEvents[0]
-        ? getEventYear(journeyEvents[0].date)
-        : '';
-  const [selectedCollectionId, setSelectedCollectionId] = useState<string>(
-    collections[0]?.id ?? ''
+  const recentEvents = useMemo(
+    () => events.filter((e) => !e.historical).slice(0, 3),
+    [events]
   );
-
-  const activeCollectionId =
-    collections.some((c) => c.id === selectedCollectionId)
-      ? selectedCollectionId
-      : (collections[0]?.id ?? '');
-  const activeCollectionIdx = Math.max(
-    0,
-    collections.findIndex((c) => c.id === activeCollectionId)
-  );
+  const corridorEvents = useMemo(() => {
+    const modern = events.filter((event) => !event.historical);
+    const pool = modern.length >= 5 ? modern : events;
+    return pool.slice(0, 5);
+  }, [events]);
 
   // Deduplicated photo gallery plates from published events
   const galleryPlates = events
@@ -96,6 +78,22 @@ export function HomeView({
 
   const videoMediaItems = videoHighlights.map((v) => v.media);
 
+  const homepageChapters = useMemo<ScrollChapterItem[]>(() => {
+    const items: ScrollChapterItem[] = [
+      { id: 'chapter-featured', label: 'Featured' },
+      { id: 'chapter-orbit', label: 'Through the Archive' },
+      { id: 'chapter-curtains', label: 'Archive Sequence' },
+      { id: 'chapter-recent', label: 'Recent Events' },
+    ];
+    if (galleryPlates.length > 0) {
+      items.push({ id: 'chapter-gallery', label: 'Photo Gallery' });
+    }
+    if (videoHighlights.length > 0) {
+      items.push({ id: 'chapter-videos', label: 'Video Highlights' });
+    }
+    return items;
+  }, [galleryPlates.length, videoHighlights.length]);
+
   useGSAP(
     () => {
       ensureGsapPlugins();
@@ -107,7 +105,15 @@ export function HomeView({
         const items = group.querySelectorAll<HTMLElement>('[data-gsap-reveal-item]');
         if (items.length === 0) return;
 
-        gsap.set(items, { opacity: 0, y: 24, scale: 0.98 });
+        gsap.set(items, {
+          opacity: 0,
+          y: 28,
+          z: -24,
+          rotationX: 4.5,
+          scale: 0.985,
+          transformPerspective: 1100,
+          transformOrigin: '50% 0%',
+        });
         ScrollTrigger.create({
           trigger: group,
           start: 'top 90%',
@@ -116,9 +122,11 @@ export function HomeView({
             gsap.to(items, {
               opacity: 1,
               y: 0,
+              z: 0,
+              rotationX: 0,
               scale: 1,
               duration: GSAP_DURATION.reveal,
-              stagger: 0.075,
+              stagger: 0.085,
               ease: GSAP_EASE.editorial,
               clearProps: 'transform,opacity',
             });
@@ -131,277 +139,209 @@ export function HomeView({
 
   return (
     <div ref={rootRef}>
-      {/* 1. RECENT-PHOTO FRAMED HERO GALLERY */}
-      <ArchiveShelfHero
+      {/* 1. 3D ARCHIVE INSTALLATION HERO */}
+      <div id="chapter-featured">
+        <ArchiveShelfHero
+          events={events}
+          onOpenEvent={(event) => onNavigate({ view: 'event', slug: event.slug })}
+          onExploreAll={() => onNavigate({ view: 'explore' })}
+        />
+      </div>
+
+      {/* 2. PINNED LUMINOUS WAVE CHRONICLE */}
+      <ArchiveCircularTrail
         events={events}
         onOpenEvent={(event) => onNavigate({ view: 'event', slug: event.slug })}
-        onExploreAll={() => onNavigate({ view: 'explore' })}
       />
 
-      {/* 2. RECENT EVENTS — 2-Column Alternating Editorial Grid */}
-      <section aria-label="Recent Events" className="archive-container py-20 sm:py-24">
-        <div className="flex items-end justify-between gap-4 pb-6 border-b border-[#DFD1C0]">
-          <BlurText
-            text="Recent Events"
-            accentWord="Events"
-            as="h2"
-            className="font-serif text-4xl sm:text-[44px] font-normal tracking-[-0.01em] text-[#241610]"
-          />
-          <button
-            type="button"
-            onClick={() => onNavigate({ view: 'explore' })}
-            className="group inline-flex items-center gap-1.5 text-sm font-medium text-[#5C4538] hover:text-[#241610] transition-colors cursor-pointer whitespace-nowrap"
-          >
-            View all
-            <ArrowUpRight
-              className="w-4 h-4 text-[#3B85B8] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-              aria-hidden="true"
-            />
-          </button>
-        </div>
+      {/* 3. PINNED 5-CHAPTER NUMBERED GLASSMORPHIC SCROLL STORY */}
+      <ArchiveCinematicCurtains
+        events={corridorEvents}
+        onOpenEvent={(event) => onNavigate({ view: 'event', slug: event.slug })}
+      />
 
-        <div
-          data-gsap-reveal-group
-          className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10 items-start"
-        >
-          {recentEvents.map((event, idx) => {
-            const aspectClasses = [
-              'aspect-[16/11]',
-              'aspect-[4/5]',
-              'aspect-[4/5]',
-              'aspect-[16/11]',
-            ];
-            const aspectClass = aspectClasses[idx % aspectClasses.length];
-
-            return (
-              <article key={event.id} data-gsap-reveal-item>
-                <TiltedCard intensity={0.85} sheenTone="cream" testId="event-tilt-card">
-                  <button
-                    type="button"
-                    onPointerEnter={() => preloadEventAssets(event, 2)}
-                    onFocus={() => preloadEventAssets(event, 2)}
-                    onClick={() => onNavigate({ view: 'event', slug: event.slug })}
-                    className="group w-full text-left flex flex-col bg-[#FFFDF8] border border-[#DFD1C0] hover:border-[#75B6E2] archive-card-surface cursor-pointer"
-                  >
-                    <div className={`relative w-full ${aspectClass} overflow-hidden bg-[#EFE6DA]`}>
-                      <ScrollParallaxFrame travelPercent={4.5}>
-                        <ArchivalImage
-                          src={event.coverImageUrl}
-                          alt={event.title}
-                          loading={idx < 2 ? 'eager' : 'lazy'}
-                          skeletonTone="light"
-                          className="w-full h-full"
-                          imgClassName="archive-media-zoom"
-                        />
-                      </ScrollParallaxFrame>
-                      <div
-                        aria-hidden="true"
-                        className="absolute inset-0 bg-gradient-to-t from-[#241610]/55 via-[#241610]/12 to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-500 ease-out pointer-events-none"
-                      />
-                      {(event.venue || event.location) && (
-                        <div
-                          aria-hidden="true"
-                          data-depth-overlay="true"
-                          className="hidden sm:flex flex-col gap-0.5 absolute bottom-3.5 left-3.5 right-24 px-3.5 py-2 rounded-xl liquid-glass-dark text-[#FAF6EE] opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 transition-[opacity,translate] duration-400 ease-out pointer-events-none"
-                        >
-                          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#99CBF0] truncate">
-                            <MapPin className="w-3 h-3 shrink-0" />
-                            {[event.venue, event.location].filter(Boolean).join(', ')}
-                          </span>
-                          {event.coverImageCaption && (
-                            <span className="text-[11px] text-[#FAF6EE]/88 line-clamp-1">
-                              {event.coverImageCaption}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                      <span
-                        aria-hidden="true"
-                        data-depth-overlay="true"
-                        className="absolute bottom-3.5 right-3.5 px-3.5 py-1.5 rounded-full liquid-glass-dark text-[#FAF6EE] text-xs font-medium inline-flex items-center gap-1.5 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 transition-[opacity,translate] duration-400 ease-out pointer-events-none"
-                      >
-                        Open
-                        <ArrowUpRight className="w-3.5 h-3.5 text-[#75B6E2]" />
-                      </span>
-                    </div>
-
-                    <div className="px-6 py-5 flex items-baseline justify-between gap-4">
-                      <div className="min-w-0">
-                        <h3 className="font-serif text-2xl sm:text-[26px] font-normal text-[#241610] group-hover:text-[#3B85B8] transition-colors duration-200 leading-snug">
-                          {event.title}
-                        </h3>
-                        <p className="mt-1.5 font-mono text-xs text-[#846A5A] tabular-nums">
-                          {formatEditorialDate(event.date)} · {event.category}
-                        </p>
-                      </div>
-                      <ArrowUpRight
-                        className="w-4 h-4 text-[#3B85B8] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 shrink-0"
-                        aria-hidden="true"
-                      />
-                    </div>
-                  </button>
-                </TiltedCard>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 3. EXPLORE EVENTS — Layered Archival Collections */}
-      {collections.length > 0 && (
-        <section
-          id="collections"
-          aria-label="Explore Events"
-          className="bg-[#F2EAE0] border-y border-[#E3D6C6] py-20 sm:py-24 scroll-mt-20"
-        >
-          <div className="archive-container">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-[#DFD1C0]">
+      {/* 4. RECENT EVENTS — Architectural 3-Column Glassmorphic Triptych */}
+      <section
+        id="chapter-recent"
+        aria-label="Recent Events"
+        className="relative py-24 sm:py-28 overflow-x-clip"
+        style={{
+          background:
+            'radial-gradient(64% 52% at 15% 18%, rgba(164, 200, 232, 0.2), transparent 64%), radial-gradient(60% 48% at 86% 84%, rgba(74, 49, 36, 0.085), transparent 62%), linear-gradient(180deg, #F4EFE6 0%, #FBF8F2 55%, #F2ECE1 100%)',
+        }}
+      >
+        <div className="archive-container">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 pb-7 border-b border-[var(--ivory-divider)]">
+            <div>
+              <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#44749A]">
+                Curated Highlights
+              </p>
               <BlurText
-                text="Explore Events"
+                text="Recent Events"
                 accentWord="Events"
                 as="h2"
-                className="font-serif text-4xl sm:text-[44px] font-normal tracking-[-0.01em] text-[#241610]"
+                className="mt-2 font-serif text-4xl sm:text-[52px] font-normal tracking-[-0.02em] text-[#241812]"
               />
-
-              <div className="flex flex-wrap items-center gap-4">
-                <div
-                  className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-[#FFFDF8] border border-[#DFD1C0]"
-                  role="tablist"
-                  aria-label="Archive collections"
-                >
-                  {collections.map((collection) => {
-                    const isSelected = activeCollectionId === collection.id;
-                    return (
-                      <button
-                        key={collection.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={isSelected}
-                        onClick={() => {
-                          setSelectedCollectionId(collection.id);
-                          void preloadImage(collection.coverImageUrl);
-                        }}
-                        className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors duration-200 cursor-pointer whitespace-nowrap ${
-                          isSelected
-                            ? 'bg-[#241610] text-[#FAF6EE]'
-                            : 'text-[#5C4538] hover:text-[#241610]'
-                        }`}
-                      >
-                        {isSelected && (
-                          <span
-                            aria-hidden="true"
-                            className="w-1.5 h-1.5 rounded-full bg-[#75B6E2]"
-                          />
-                        )}
-                        <span>{collection.title}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ view: 'explore' })}
-                  className="group inline-flex items-center gap-1.5 text-sm font-medium text-[#5C4538] hover:text-[#241610] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  Browse archive
-                  <ArrowUpRight
-                    className="w-4 h-4 text-[#3B85B8] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                    aria-hidden="true"
-                  />
-                </button>
-              </div>
             </div>
 
-            <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-start">
-              {collections.map((collection, idx) => {
-                const isSelected = activeCollectionId === collection.id;
-                const arcAngleDeg =
-                  idx < activeCollectionIdx ? 4.5 : idx > activeCollectionIdx ? -4.5 : 0;
-                return (
-                  <div
-                    key={collection.id}
-                    className={`transition-all duration-300 ${
-                      isSelected ? 'lg:col-span-6' : 'lg:col-span-3'
-                    }`}
+            <button
+              type="button"
+              onClick={() => onNavigate({ view: 'explore' })}
+              className="boite-nav-row group glass-ivory-panel self-start sm:self-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-[15px] font-medium text-[#241812] hover:text-[#44749A] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span className="boite-nav-glide gap-2">
+                <span>View all events</span>
+                <ArrowUpRight
+                  className="w-4 h-4 text-[#44749A] transition-transform duration-500 ease-[cubic-bezier(0.13,0.93,0.13,0.93)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  aria-hidden="true"
+                />
+              </span>
+            </button>
+          </div>
+
+          <div
+            data-gsap-reveal-group
+            className="mt-12 grid grid-cols-1 lg:grid-cols-3 gap-7 lg:gap-8 items-stretch"
+          >
+            {recentEvents.map((event, idx) => {
+              const isChocolateGlass = idx === 1;
+              const panelNumber = String(idx + 1).padStart(2, '0');
+
+              return (
+                <article key={event.id} data-gsap-reveal-item className="flex">
+                  <TiltedCard
+                    intensity={0.78}
+                    sheenTone={isChocolateGlass ? 'dark' : 'cream'}
+                    testId="event-tilt-card"
+                    className="w-full flex"
                   >
-                    <LayeredCollectionCard
-                      isSelected={isSelected}
-                      arcAngleDeg={arcAngleDeg}
+                    <button
+                      type="button"
+                      data-memory-cursor
+                      onPointerEnter={() => preloadEventAssets(event, 2)}
+                      onFocus={() => preloadEventAssets(event, 2)}
+                      onClick={() => onNavigate({ view: 'event', slug: event.slug })}
+                      className={`group w-full h-full text-left flex flex-col justify-between p-4 sm:p-5 rounded-[30px] overflow-hidden cursor-pointer transition-all duration-500 ${
+                        isChocolateGlass
+                          ? 'glass-chocolate-panel text-[#FAF6EE] hover:border-[#C6DFF4]/40'
+                          : 'glass-ivory-panel text-[#241812] hover:border-white'
+                      }`}
                     >
-                      <TiltedCard intensity={0.72} sheenTone="cream">
-                        <button
-                          type="button"
-                          onMouseEnter={() => {
-                            setSelectedCollectionId(collection.id);
-                            void preloadImage(collection.coverImageUrl);
-                          }}
-                          onClick={() =>
-                            onNavigate({ view: 'explore', collectionId: collection.id })
-                          }
-                          className={`group w-full text-left flex flex-col bg-[#FFFDF8] border archive-card-surface cursor-pointer ${
-                            isSelected
-                              ? 'border-[#75B6E2]'
-                              : 'border-[#DFD1C0] hover:border-[#75B6E2]'
-                          }`}
-                        >
-                          <div
-                            className={`relative w-full overflow-hidden bg-[#EFE6DA] ${
-                              isSelected ? 'aspect-[16/10]' : 'aspect-[4/5]'
+                      <div>
+                        {/* Architectural Index & Category Header */}
+                        <div className="flex items-baseline justify-between gap-3 px-1 pb-4">
+                          <span
+                            className={`font-serif text-[32px] leading-none tracking-[-0.03em] tabular-nums ${
+                              isChocolateGlass ? 'text-[#C6DFF4]' : 'text-[#44749A]'
                             }`}
                           >
+                            {panelNumber}
+                          </span>
+                          <span
+                            className={`font-mono text-xs uppercase tracking-[0.14em] tabular-nums ${
+                              isChocolateGlass ? 'text-[#E3D7C7]/78' : 'text-[#5B483D]'
+                            }`}
+                          >
+                            {event.category} · {event.date.slice(0, 4)}
+                          </span>
+                        </div>
+
+                        {/* Tall Architectural Photograph Plate */}
+                        <div
+                          className={`relative w-full aspect-[4/5] rounded-[20px] overflow-hidden ${
+                            isChocolateGlass ? 'bg-[#1D130E]' : 'bg-[#E2D9CB]'
+                          }`}
+                        >
+                          <ScrollParallaxFrame travelPercent={4.5}>
                             <ArchivalImage
-                              src={collection.coverImageUrl}
-                              alt={collection.title}
-                              skeletonTone="light"
+                              src={event.coverImageUrl}
+                              alt={event.title}
+                              loading={idx < 2 ? 'eager' : 'lazy'}
+                              skeletonTone={isChocolateGlass ? 'dark' : 'light'}
                               className="w-full h-full"
                               imgClassName="archive-media-zoom"
                             />
-                          </div>
-                          <div className="px-5 py-4.5 flex items-center justify-between gap-3">
-                            <div className="min-w-0">
-                              <h3
-                                className={`font-serif text-2xl font-normal leading-snug transition-colors ${
-                                  isSelected
-                                    ? 'text-[#3B85B8]'
-                                    : 'text-[#241610] group-hover:text-[#3B85B8]'
-                                }`}
-                              >
-                                {collection.title}
-                              </h3>
-                              <p className="mt-1 font-mono text-xs text-[#846A5A] tabular-nums">
-                                {collection.eraLabel}
-                              </p>
-                            </div>
-                            <span
+                          </ScrollParallaxFrame>
+                          <div
+                            aria-hidden="true"
+                            className="absolute inset-0 bg-gradient-to-t from-[#1E140F]/72 via-[#1E140F]/14 to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-500 ease-out pointer-events-none"
+                          />
+                          {(event.venue || event.location) && (
+                            <div
                               aria-hidden="true"
-                              className={`w-2 h-2 rounded-full shrink-0 transition-colors ${
-                                isSelected ? 'bg-[#75B6E2]' : 'bg-[#D6C6B4]'
-                              }`}
-                            />
-                          </div>
-                        </button>
-                      </TiltedCard>
-                    </LayeredCollectionCard>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-      )}
+                              data-depth-overlay="true"
+                              className="hidden sm:flex flex-col gap-0.5 absolute bottom-3.5 left-3.5 right-3.5 px-3.5 py-2.5 rounded-2xl liquid-glass-dark text-[#FAF6EE] opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 transition-[opacity,translate] duration-400 ease-out pointer-events-none"
+                            >
+                              <span className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.1em] text-[#C6DFF4] truncate">
+                                <MapPin className="w-3.5 h-3.5 shrink-0" />
+                                {[event.venue, event.location].filter(Boolean).join(', ')}
+                              </span>
+                              {event.coverImageCaption && (
+                                <span className="text-[13px] text-[#FAF6EE]/90 line-clamp-1">
+                                  {event.coverImageCaption}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
 
-      {/* 4. PHOTO GALLERY — 3-Column Archival Photograph Grid */}
+                      {/* Clean Unboxed Editorial Metadata */}
+                      <div className="px-1 pt-5 pb-1 flex items-end justify-between gap-4">
+                        <div className="min-w-0">
+                          <h3
+                            className={`boite-nav-glide-sm font-serif text-[26px] sm:text-[29px] font-normal leading-[1.12] tracking-[-0.015em] transition-colors ${
+                              isChocolateGlass
+                                ? 'text-[#FAF6EE] group-hover:text-[#C6DFF4]'
+                                : 'text-[#241812] group-hover:text-[#44749A]'
+                            }`}
+                          >
+                            {event.title}
+                          </h3>
+                          <p
+                            className={`mt-2 font-mono text-[13px] tabular-nums ${
+                              isChocolateGlass ? 'text-[#DFD4C5]/80' : 'text-[#5B483D]'
+                            }`}
+                          >
+                            {formatEditorialDate(event.date)}
+                          </p>
+                        </div>
+
+                        <span
+                          aria-hidden="true"
+                          className={`inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 border transition-all duration-400 ${
+                            isChocolateGlass
+                              ? 'border-[#C6DFF4]/28 text-[#C6DFF4] group-hover:bg-[#FAF6EE] group-hover:text-[#241812] group-hover:border-[#FAF6EE]'
+                              : 'border-[#241812]/16 text-[#241812] group-hover:bg-[#241812] group-hover:text-[#FAF6EE] group-hover:border-[#241812]'
+                          }`}
+                        >
+                          <ArrowUpRight className="w-4 h-4 transition-transform duration-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                        </span>
+                      </div>
+                    </button>
+                  </TiltedCard>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 5. PHOTO GALLERY — 3-Column Archival Photograph Grid */}
       {galleryPlates.length > 0 && (
-        <section aria-label="Photo Gallery" className="archive-container py-20 sm:py-24">
-          <div className="flex items-end justify-between gap-4 pb-6 border-b border-[#DFD1C0]">
+        <section
+          id="chapter-gallery"
+          aria-label="Photo Gallery"
+          className="archive-container py-20 sm:py-24"
+        >
+          <div className="flex items-end justify-between gap-4 pb-6 border-b border-[var(--ivory-divider)]">
             <BlurText
               text="Photo Gallery"
               accentWord="Gallery"
               as="h2"
-              className="font-serif text-4xl sm:text-[44px] font-normal tracking-[-0.01em] text-[#241610]"
+              className="font-serif text-4xl sm:text-[48px] font-normal tracking-[-0.015em] text-[#241812]"
             />
-            <span className="font-mono text-xs text-[#846A5A] tabular-nums">
+            <span className="font-mono text-[13px] sm:text-sm text-[#5B483D] tabular-nums">
               {galleryPlates.length} photographs
             </span>
           </div>
@@ -416,6 +356,7 @@ export function HomeView({
                   <button
                     type="button"
                     data-media-id={media.id}
+                    data-memory-cursor
                     onClick={(e) =>
                       onOpenMedia(
                         galleryMediaItems,
@@ -425,40 +366,42 @@ export function HomeView({
                       )
                     }
                     aria-label={`View ${media.title} in full screen`}
-                    className="group relative block w-full aspect-[4/3] overflow-hidden text-left cursor-pointer border border-[#DFD1C0] hover:border-[#75B6E2] archive-card-surface bg-[#EFE6DA]"
+                    className="group block w-full p-2.5 overflow-hidden text-left cursor-pointer rounded-[24px] glass-ivory-panel hover:border-white"
                   >
-                    <ScrollParallaxFrame travelPercent={3.5}>
-                      <ArchivalImage
-                        src={media.url}
-                        alt={media.title}
-                        skeletonTone="light"
-                        className="w-full h-full"
-                        imgClassName="archive-media-zoom"
+                    <div className="relative w-full aspect-[4/3] rounded-[16px] overflow-hidden bg-[#E2D9CB]">
+                      <ScrollParallaxFrame travelPercent={3.5}>
+                        <ArchivalImage
+                          src={media.url}
+                          alt={media.title}
+                          skeletonTone="light"
+                          className="w-full h-full"
+                          imgClassName="archive-media-zoom"
+                        />
+                      </ScrollParallaxFrame>
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-gradient-to-t from-[#1E140F]/52 via-transparent to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-500 ease-out pointer-events-none"
                       />
-                    </ScrollParallaxFrame>
-                    <div
-                      aria-hidden="true"
-                      className="absolute inset-0 bg-gradient-to-t from-[#241610]/36 via-transparent to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-500 ease-out pointer-events-none"
-                    />
-                    <span
-                      aria-hidden="true"
-                      data-depth-overlay="true"
-                      className="absolute bottom-3 right-3 px-3 py-1 rounded-full liquid-glass-dark text-[#FAF6EE] text-xs font-medium inline-flex items-center gap-1.5 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 transition-[opacity,translate] duration-400 ease-out pointer-events-none"
-                    >
-                      <Maximize2 className="w-3 h-3 text-[#75B6E2]" />
-                      View
-                    </span>
+                      <span
+                        aria-hidden="true"
+                        data-depth-overlay="true"
+                        className="absolute bottom-3 right-3 px-3.5 py-1.5 rounded-full liquid-glass-dark text-[#FAF6EE] text-[13px] font-medium inline-flex items-center gap-1.5 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 transition-[opacity,translate] duration-400 ease-out pointer-events-none"
+                      >
+                        <Maximize2 className="w-3.5 h-3.5 text-[#C6DFF4]" />
+                        View
+                      </span>
+                    </div>
                   </button>
                 </TiltedCard>
-                <figcaption className="mt-3 flex items-baseline justify-between gap-3">
-                  <p className="text-sm font-medium text-[#241610] leading-snug">
+                <figcaption className="mt-3.5 px-1.5 flex items-baseline justify-between gap-3">
+                  <p className="text-base font-medium text-[#241812] leading-snug">
                     {media.title}
                   </p>
                   <button
                     type="button"
                     onPointerEnter={() => preloadEventAssets(event, 1)}
                     onClick={() => onNavigate({ view: 'event', slug: event.slug })}
-                    className="font-mono text-[11px] text-[#846A5A] hover:text-[#3B85B8] transition-colors cursor-pointer text-right shrink-0"
+                    className="font-mono text-[13px] text-[#5B483D] hover:text-[#44749A] transition-colors cursor-pointer text-right shrink-0"
                   >
                     {event.title}
                   </button>
@@ -469,11 +412,16 @@ export function HomeView({
         </section>
       )}
 
-      {/* 5. VIDEO HIGHLIGHTS — Rich Chocolate Darkroom Screening Section */}
+      {/* 6. VIDEO HIGHLIGHTS — Deep Espresso Chocolate Screening Room */}
       {videoHighlights.length > 0 && (
         <section
+          id="chapter-videos"
           aria-label="Video Highlights"
-          className="relative bg-[#241610] text-[#FAF6EE] py-20 sm:py-24 border-t border-[#38231A] overflow-x-clip"
+          className="relative bg-[#1E140F] text-[#FAF6EE] py-20 sm:py-24 border-t border-[#C6DFF4]/12 overflow-x-clip"
+          style={{
+            backgroundImage:
+              'radial-gradient(62% 52% at 16% 12%, rgba(164, 200, 232, 0.14), transparent 64%), radial-gradient(56% 48% at 86% 88%, rgba(122, 86, 66, 0.2), transparent 62%)',
+          }}
         >
           <AmbientParticlesCanvas
             accentCategory="Performance"
@@ -481,15 +429,15 @@ export function HomeView({
             className="absolute inset-0 w-full h-full z-0"
           />
           <div className="archive-container relative z-10">
-            <div className="flex items-end justify-between gap-4 pb-6 border-b border-[#3D271D]">
+            <div className="flex items-end justify-between gap-4 pb-6 border-b border-[#FAF6EE]/12">
               <BlurText
                 text="Video Highlights"
                 accentWord="Highlights"
-                accentClassName="italic text-[#75B6E2]"
+                accentClassName="italic text-[#C6DFF4]"
                 as="h2"
-                className="font-serif text-4xl sm:text-[44px] font-normal tracking-[-0.01em] text-[#FAF6EE]"
+                className="font-serif text-4xl sm:text-[48px] font-normal tracking-[-0.015em] text-[#FAF6EE]"
               />
-              <span className="font-mono text-xs text-[#B8A191] tabular-nums">
+              <span className="font-mono text-[13px] sm:text-sm text-[#D7C9B8] tabular-nums">
                 {videoHighlights.length} videos
               </span>
             </div>
@@ -528,35 +476,7 @@ export function HomeView({
         </section>
       )}
 
-      {/* 6. OUR HISTORY — Scroll-Driven 3D Archive Memory Journey */}
-      {journeyEvents.length > 0 && (
-        <section
-          id="historical-memories"
-          aria-label="Our History"
-          className="relative bg-[#F2EAE0] text-[#241610] border-t border-[#E3D6C6] py-20 sm:py-24 scroll-mt-20 overflow-x-clip"
-        >
-          <div className="archive-container">
-            <div className="flex items-end justify-between gap-4 pb-6 border-b border-[#DFD1C0]">
-              <BlurText
-                text="Our History"
-                accentWord="History"
-                as="h2"
-                className="font-serif text-4xl sm:text-[44px] font-normal tracking-[-0.01em] text-[#241610]"
-              />
-              {archiveYearSpan && (
-                <span className="font-mono text-xs text-[#846A5A] tabular-nums">
-                  {archiveYearSpan}
-                </span>
-              )}
-            </div>
-
-            <ScrollMemoryJourney
-              events={events}
-              onOpenEvent={(event) => onNavigate({ view: 'event', slug: event.slug })}
-            />
-          </div>
-        </section>
-      )}
+      <ScrollChapterRail chapters={homepageChapters} />
     </div>
   );
 }

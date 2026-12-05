@@ -67,56 +67,57 @@ export function VideoCinemaCard({
           }}
           onClick={(e) => onOpen(captureElementRect(e.currentTarget))}
           aria-label={`Play video: ${media.title}`}
-          className="group relative block w-full aspect-video overflow-hidden text-left cursor-pointer border border-[#FAF6EE]/14 hover:border-[#75B6E2]/75 transition-colors duration-500 ease-out bg-[#1A0F0A]"
+          className="group relative block w-full p-2.5 rounded-[24px] overflow-hidden glass-chocolate-panel hover:border-[#C6DFF4]/55 transition-colors duration-500 text-left cursor-pointer"
         >
-          <ArchivalImage
-            src={activeImage}
-            alt={media.title}
-            skeletonTone="dark"
-            className="w-full h-full"
-            imgClassName="archive-media-zoom"
-          />
+          <div className="relative w-full aspect-video rounded-[15px] overflow-hidden bg-[#18100C]">
+            <ArchivalImage
+              src={activeImage}
+              alt={media.title}
+              skeletonTone="dark"
+              className="w-full h-full"
+              imgClassName="archive-media-zoom"
+            />
 
-          {/* Warm Espresso Scrim & Circular Play Medallion */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#1A0F0A]/75 via-[#1A0F0A]/18 to-[#1A0F0A]/14 group-hover:via-[#1A0F0A]/10 transition-colors duration-500 ease-out pointer-events-none flex items-center justify-center"
-          >
+            {/* Deep Espresso Scrim & Circular Play Medallion */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-[#160E0A]/78 via-[#160E0A]/18 to-[#160E0A]/14 group-hover:via-[#160E0A]/10 transition-colors duration-500 ease-out pointer-events-none flex items-center justify-center"
+            >
+              <span
+                data-depth-overlay="true"
+                className="w-16 h-16 rounded-full liquid-glass-dark text-[#FAF6EE] inline-flex items-center justify-center group-hover:bg-[#C6DFF4] group-hover:text-[#241812] group-hover:border-[#C6DFF4] group-hover:scale-105 transition-[background-color,color,border-color,box-shadow,scale] duration-450 ease-out"
+              >
+                <Play className="w-5 h-5 ml-0.5" aria-hidden="true" />
+              </span>
+            </div>
+
+            {/* Hover Preview Frame Indicator */}
+            {isPreviewing && frames.length > 1 && (
+              <span className="absolute top-3.5 left-3.5 liquid-glass-dark inline-flex items-center px-3.5 py-1 rounded-full font-mono text-xs uppercase tracking-[0.1em] text-[#FAF6EE] pointer-events-none">
+                Preview {frameIndex + 1}/{frames.length}
+              </span>
+            )}
+
+            {/* Duration Pill */}
             <span
               data-depth-overlay="true"
-              className="w-16 h-16 rounded-full liquid-glass-dark text-[#FAF6EE] inline-flex items-center justify-center group-hover:bg-[#75B6E2] group-hover:text-[#1D120D] group-hover:border-[#75B6E2] group-hover:scale-105 transition-[background-color,color,border-color,box-shadow,scale] duration-450 ease-out"
+              className="absolute bottom-3.5 right-3.5 px-3.5 py-1 rounded-full liquid-glass-dark text-[#FAF6EE] text-[13px] font-mono tabular-nums pointer-events-none"
             >
-              <Play className="w-5 h-5 ml-0.5" aria-hidden="true" />
+              {formatDuration(media.durationSeconds)}
             </span>
           </div>
-
-          {/* Hover Preview Frame Indicator */}
-          {isPreviewing && frames.length > 1 && (
-            <span className="absolute top-3.5 left-3.5 liquid-glass-dark inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.12em] text-[#FAF6EE] pointer-events-none">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#75B6E2]" aria-hidden="true" />
-              Preview {frameIndex + 1}/{frames.length}
-            </span>
-          )}
-
-          {/* Duration Pill */}
-          <span
-            data-depth-overlay="true"
-            className="absolute bottom-3.5 right-3.5 px-3 py-1 rounded-full liquid-glass-dark text-[#FAF6EE] text-xs font-mono tabular-nums pointer-events-none"
-          >
-            {formatDuration(media.durationSeconds)}
-          </span>
         </button>
       </TiltedCard>
 
-      <div className="mt-4 flex items-baseline justify-between gap-4">
-        <h3 className="font-serif text-2xl font-normal text-[#FAF6EE] leading-snug">
+      <div className="mt-4 px-1 flex items-baseline justify-between gap-4">
+        <h3 className="font-serif text-[26px] sm:text-[28px] font-normal text-[#FAF6EE] leading-snug">
           {media.title}
         </h3>
         {eventTitle && onOpenEvent && (
           <button
             type="button"
             onClick={onOpenEvent}
-            className="font-mono text-xs text-[#A38A7A] hover:text-[#75B6E2] transition-colors shrink-0 cursor-pointer"
+            className="font-mono text-[13px] sm:text-sm text-[#D7C9B8] hover:text-[#C6DFF4] transition-colors shrink-0 cursor-pointer"
           >
             {eventTitle}
           </button>

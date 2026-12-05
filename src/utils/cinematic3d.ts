@@ -8,43 +8,43 @@ export interface AmbientPalette {
 }
 
 /**
- * Curated ambient particle palettes strictly aligned with ADWORDS moments'
- * warm cream, espresso gold, earthy sand, and baby-blue identity.
+ * Curated ambient particle palettes aligned with ADWORDS moments'
+ * Sunlit Travertine, Sky-Mist & Frosted Glass identity.
  */
 const CATEGORY_AMBIENT_PALETTES: Record<string, AmbientPalette> = {
   symposium: {
-    primary: [117, 182, 226], // Baby blue #75B6E2
-    secondary: [214, 184, 148], // Warm archival sand
+    primary: [140, 178, 212], // Horizon sky-mist #8CB2D4
+    secondary: [216, 200, 178], // Sunlit travertine
   },
   exhibition: {
-    primary: [204, 164, 120], // Warm gallery brass
-    secondary: [117, 182, 226],
+    primary: [176, 206, 232], // Pale twilight sky #B0CEE8
+    secondary: [188, 174, 158], // Warm limestone
   },
   performance: {
-    primary: [148, 198, 234], // Soft acoustic sky blue
-    secondary: [224, 194, 158],
+    primary: [148, 184, 216], // Dusk horizon blue
+    secondary: [236, 216, 188], // Sunlit water glint
   },
   workshop: {
-    primary: [188, 148, 110], // Studio timber bronze
-    secondary: [130, 184, 220],
+    primary: [194, 178, 158], // Travertine stone
+    secondary: [140, 178, 212], // Sky mist
   },
   recognition: {
-    primary: [218, 180, 128], // Warm candlelight gold
-    secondary: [146, 196, 232],
+    primary: [226, 206, 176], // Warm sunlit sand
+    secondary: [162, 196, 226], // Pale sky highlight
   },
   'field study': {
-    primary: [122, 180, 214], // Coastal horizon blue
-    secondary: [198, 168, 134],
+    primary: [126, 166, 202], // Horizon slate blue
+    secondary: [200, 188, 174], // Weathered mineral stone
   },
   milestone: {
-    primary: [194, 156, 118], // Archival sepia gold
-    secondary: [117, 182, 226],
+    primary: [176, 162, 146], // Architectural limestone
+    secondary: [182, 210, 234], // Moonlit sky blue
   },
 };
 
 const DEFAULT_AMBIENT_PALETTE: AmbientPalette = {
-  primary: [117, 182, 226],
-  secondary: [206, 174, 138],
+  primary: [140, 178, 212],
+  secondary: [210, 194, 174],
 };
 
 export function getEventAmbientPalette(category?: string): AmbientPalette {
@@ -240,8 +240,8 @@ export function computeHeroCompanionPose(
     return {
       x: Number((floatX + cx * 18 * hover).toFixed(2)),
       y: Number((floatY + cy * 12 * hover - scroll * 26).toFixed(2)),
-      z: 26,
-      rotateX: Number((-cy * 4.5 * hover).toFixed(2)),
+      z: Number((26 + hover * 34).toFixed(2)),
+      rotateX: Number((-cy * 6.5 * hover).toFixed(2)),
       rotateY: Number((-6 + cx * 6.5 * hover).toFixed(2)),
       rotateZ: -2.2,
     };
@@ -252,8 +252,8 @@ export function computeHeroCompanionPose(
   return {
     x: Number((floatX + cx * 26 * hover).toFixed(2)),
     y: Number((floatY + cy * 16 * hover - scroll * 42).toFixed(2)),
-    z: 52,
-    rotateX: Number((-cy * 5.5 * hover).toFixed(2)),
+    z: Number((52 + hover * 46).toFixed(2)),
+    rotateX: Number((-cy * 7.5 * hover).toFixed(2)),
     rotateY: Number((-8.5 + cx * 8.0 * hover).toFixed(2)),
     rotateZ: 1.8,
   };

@@ -379,8 +379,8 @@ export function TiltedCard({
 
   const sheenBackground =
     sheenTone === 'dark'
-      ? 'radial-gradient(380px circle at var(--sheen-x, 50%) var(--sheen-y, 50%), rgba(153, 203, 240, 0.16), rgba(250, 246, 238, 0.06) 38%, transparent 72%), linear-gradient(var(--sheen-angle, 122deg), transparent 32%, rgba(250, 246, 238, 0.05) 50%, transparent 68%)'
-      : 'radial-gradient(380px circle at var(--sheen-x, 50%) var(--sheen-y, 50%), rgba(255, 253, 248, 0.28), rgba(117, 182, 226, 0.1) 38%, transparent 70%), linear-gradient(var(--sheen-angle, 122deg), transparent 32%, rgba(255, 253, 248, 0.1) 50%, transparent 68%)';
+      ? 'radial-gradient(380px circle at var(--sheen-x, 50%) var(--sheen-y, 50%), rgba(185, 212, 236, 0.2), rgba(255, 248, 236, 0.08) 38%, transparent 72%), linear-gradient(var(--sheen-angle, 122deg), transparent 32%, rgba(255, 255, 255, 0.1) 50%, transparent 68%)'
+      : 'radial-gradient(380px circle at var(--sheen-x, 50%) var(--sheen-y, 50%), rgba(255, 255, 255, 0.34), rgba(164, 198, 228, 0.16) 40%, transparent 72%), linear-gradient(var(--sheen-angle, 122deg), transparent 30%, rgba(255, 248, 236, 0.22) 50%, transparent 70%)';
 
   return (
     <div
@@ -409,7 +409,9 @@ export function TiltedCard({
               opacity: 0,
               backgroundImage: sheenBackground,
             }}
-            className="pointer-events-none absolute inset-0 z-20"
+            className={`pointer-events-none absolute inset-0 z-20 ${
+              sheenTone === 'cream' ? 'rounded-[24px]' : 'rounded-[22px]'
+            }`}
           />
         )}
       </div>

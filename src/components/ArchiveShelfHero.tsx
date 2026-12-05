@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useGSAP } from '@gsap/react';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -23,10 +23,10 @@ import {
   wrapIndex,
   type SpringAxis,
 } from '../utils/motion';
-import { computeHeroCompanionPose } from '../utils/cinematic3d';
 import { AmbientParticlesCanvas } from './AmbientParticlesCanvas';
 import { ArchivalImage } from './ArchivalImage';
-import { Magnet, useFinePointerDesktop } from './reactbits';
+import { LiquidHoverButton } from './LiquidHoverControl';
+import { useFinePointerDesktop } from './reactbits';
 
 interface ArchiveShelfHeroProps {
   events: ArchiveEvent[];
@@ -40,12 +40,22 @@ const MANUAL_PAUSE_COOLDOWN_MS = 10000;
 const photoStageVariants = {
   enter: (direction: 1 | -1) => ({
     opacity: 0,
-    x: direction * 30,
-    scale: 1.03,
+    clipPath: direction > 0 ? 'inset(0% 0% 0% 24%)' : 'inset(0% 24% 0% 0%)',
+    x: direction * 42,
+    y: 8,
+    z: -84,
+    rotateY: direction * 7,
+    rotateX: 1.2,
+    scale: 0.965,
   }),
   center: {
     opacity: 1,
+    clipPath: 'inset(0% 0% 0% 0%)',
     x: 0,
+    y: 0,
+    z: 0,
+    rotateY: 0,
+    rotateX: 0,
     scale: 1,
     transition: {
       duration: 0.68,
@@ -54,8 +64,11 @@ const photoStageVariants = {
   },
   exit: (direction: 1 | -1) => ({
     opacity: 0,
-    x: direction * -24,
-    scale: 0.99,
+    clipPath: direction > 0 ? 'inset(0% 100% 0% 0%)' : 'inset(0% 0% 0% 100%)',
+    x: direction * -30,
+    z: 48,
+    rotateY: direction * -4,
+    scale: 0.985,
     transition: {
       duration: 0.44,
       ease: EASE_EDITORIAL,
@@ -102,11 +115,7 @@ export function ArchiveShelfHero({
   const midFrameRef = useRef<HTMLDivElement | null>(null);
   const contentLayerRef = useRef<HTMLDivElement | null>(null);
   const spotlightRef = useRef<HTMLDivElement | null>(null);
-  const prevPlateRef = useRef<HTMLButtonElement | null>(null);
-  const nextPlateRef = useRef<HTMLButtonElement | null>(null);
-  const hoveredPlateRef = useRef<'prev' | 'next' | null>(null);
-  const frozenPhaseRef = useRef<{ prev: number; next: number }>({ prev: 0, next: 0 });
-  const scrollProgressRef = useRef(0);
+  const memorySceneRef = useRef<HTMLDivElement | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const manualPauseTimerRef = useRef<number | null>(null);
 
@@ -153,6 +162,7 @@ export function ArchiveShelfHero({
   const [isFocusWithin, setIsFocusWithin] = useState(false);
   const [isInViewport, setIsInViewport] = useState(true);
   const [isManuallyPaused, setIsManuallyPaused] = useState(false);
+  const [hoveredMemoryId, setHoveredMemoryId] = useState<string | null>(null);
 
   const applyPointerDepthFrame = useCallback(
     (
@@ -172,10 +182,11 @@ export function ArchiveShelfHero({
       const midFrame = midFrameRef.current;
       const content = contentLayerRef.current;
       const spotlight = spotlightRef.current;
+      const memoryScene = memorySceneRef.current;
 
       if (stage) {
-        const rx = p.rotateX * 0.42 * clampedActive;
-        const ry = p.rotateY * 0.46 * clampedActive;
+        const rx = p.rotateX * 0.74 * clampedActive;
+        const ry = p.rotateY * 0.78 * clampedActive;
         stage.style.transform = `rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`;
       }
 
@@ -206,6 +217,16 @@ export function ArchiveShelfHero({
         spotlight.style.setProperty('--hero-spot-y', `${lp.spotYPercent.toFixed(2)}%`);
         spotlight.style.setProperty('--hero-glare-angle', `${lp.glareAngleDeg.toFixed(1)}deg`);
       }
+
+      if (memoryScene) {
+        const pointerX = lp.spotXPercent;
+        const pointerY = lp.spotYPercent;
+        memoryScene.style.setProperty('--memory-highlight-x', `${pointerX.toFixed(2)}%`);
+        memoryScene.style.setProperty('--memory-highlight-y', `${pointerY.toFixed(2)}%`);
+        memoryScene.style.setProperty('--memory-cast-x', `${((50 - pointerX) * 0.14).toFixed(2)}px`);
+        memoryScene.style.setProperty('--memory-cast-y', `${(10 + (50 - pointerY) * 0.12).toFixed(2)}px`);
+        memoryScene.style.setProperty('--memory-pointer-light', clampedSheen.toFixed(3));
+      }
     },
     []
   );
@@ -216,6 +237,13 @@ export function ArchiveShelfHero({
     if (midFrameRef.current) midFrameRef.current.style.transform = '';
     if (contentLayerRef.current) contentLayerRef.current.style.transform = '';
     if (spotlightRef.current) spotlightRef.current.style.opacity = '0';
+    if (memorySceneRef.current) {
+      memorySceneRef.current.style.removeProperty('--memory-highlight-x');
+      memorySceneRef.current.style.removeProperty('--memory-highlight-y');
+      memorySceneRef.current.style.removeProperty('--memory-cast-x');
+      memorySceneRef.current.style.removeProperty('--memory-cast-y');
+      memorySceneRef.current.style.removeProperty('--memory-pointer-light');
+    }
   }, []);
 
   const pointerTick = useCallback(
@@ -365,108 +393,6 @@ export function ArchiveShelfHero({
     },
     { scope: sectionRef, dependencies: [shouldReduceMotion] }
   );
-
-  // Subtle ambient 3D floating + scroll upward drift for the two companion memory plates (desktop lg+ only)
-  useEffect(() => {
-    if (shouldReduceMotion || getPrefersReducedMotion() || slides.length <= 1) {
-      if (prevPlateRef.current) prevPlateRef.current.style.transform = '';
-      if (nextPlateRef.current) nextPlateRef.current.style.transform = '';
-      return;
-    }
-
-    const mq = window.matchMedia('(min-width: 1024px)');
-    let isDesktop = mq.matches;
-    const onMqChange = () => {
-      isDesktop = mq.matches;
-      if (!isDesktop) {
-        if (prevPlateRef.current) prevPlateRef.current.style.transform = '';
-        if (nextPlateRef.current) nextPlateRef.current.style.transform = '';
-      }
-    };
-    mq.addEventListener('change', onMqChange);
-
-    let rafId = 0;
-    let isPageActive = !document.hidden;
-
-    const updateScrollProgress = () => {
-      const sec = sectionRef.current;
-      if (!sec) return;
-      const rect = sec.getBoundingClientRect();
-      const total = Math.max(1, rect.height);
-      scrollProgressRef.current = Math.max(0, Math.min(1, -rect.top / total));
-    };
-    updateScrollProgress();
-    window.addEventListener('scroll', updateScrollProgress, { passive: true });
-
-    const floatTick = (now: number) => {
-      rafId = 0;
-      if (!isDesktop || !isInViewport || !isPageActive) return;
-
-      const phaseSec = now / 1000;
-      const s = pointerStateRef.current;
-      const scrollProg = scrollProgressRef.current;
-      const hoveredPlate = hoveredPlateRef.current;
-
-      if (prevPlateRef.current) {
-        if (hoveredPlate !== 'prev') {
-          frozenPhaseRef.current.prev = phaseSec;
-        }
-        const p = computeHeroCompanionPose(
-          'prev',
-          hoveredPlate === 'prev' ? 0 : s.tiltX.value,
-          hoveredPlate === 'prev' ? 0 : s.tiltY.value,
-          hoveredPlate === 'prev' ? 0 : s.active.value,
-          frozenPhaseRef.current.prev,
-          scrollProg,
-          false
-        );
-        prevPlateRef.current.style.transform = `translate3d(${p.x}px, ${p.y}px, ${p.z}px) rotateX(${p.rotateX}deg) rotateY(${p.rotateY}deg) rotateZ(${p.rotateZ}deg)`;
-      }
-
-      if (nextPlateRef.current) {
-        if (hoveredPlate !== 'next') {
-          frozenPhaseRef.current.next = phaseSec;
-        }
-        const n = computeHeroCompanionPose(
-          'next',
-          hoveredPlate === 'next' ? 0 : s.tiltX.value,
-          hoveredPlate === 'next' ? 0 : s.tiltY.value,
-          hoveredPlate === 'next' ? 0 : s.active.value,
-          frozenPhaseRef.current.next,
-          scrollProg,
-          false
-        );
-        nextPlateRef.current.style.transform = `translate3d(${n.x}px, ${n.y}px, ${n.z}px) rotateX(${n.rotateX}deg) rotateY(${n.rotateY}deg) rotateZ(${n.rotateZ}deg)`;
-      }
-
-      rafId = window.requestAnimationFrame(floatTick);
-    };
-
-    const start = () => {
-      if (!rafId && isDesktop && isInViewport && isPageActive) {
-        rafId = window.requestAnimationFrame(floatTick);
-      }
-    };
-
-    const onVisibility = () => {
-      isPageActive = !document.hidden;
-      if (isPageActive) start();
-      else if (rafId) {
-        window.cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-
-    start();
-
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-      mq.removeEventListener('change', onMqChange);
-      window.removeEventListener('scroll', updateScrollProgress);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, [shouldReduceMotion, slides.length, isInViewport]);
 
   const handleHeroPointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
@@ -660,6 +586,12 @@ export function ArchiveShelfHero({
     slides.length > 2 ? slides[wrapIndex(activeIndex - 1, slides.length)] : null;
   const nextSlide =
     slides.length > 1 ? slides[wrapIndex(activeIndex + 1, slides.length)] : null;
+  const prevFarSlide =
+    slides.length > 4 ? slides[wrapIndex(activeIndex - 2, slides.length)] : null;
+  const nextFarSlide =
+    slides.length > 3 ? slides[wrapIndex(activeIndex + 2, slides.length)] : null;
+  const memorySlides = [prevFarSlide, prevSlide, activeSlide, nextSlide, nextFarSlide]
+    .filter((slide): slide is NonNullable<typeof slide> => Boolean(slide));
 
   if (!activeSlide) {
     return null;
@@ -687,7 +619,7 @@ export function ArchiveShelfHero({
           setIsFocusWithin(false);
         }
       }}
-      className="relative bg-[#FAF6EE] pt-20 sm:pt-24 pb-10 sm:pb-14 border-b border-[#E6DACB] overflow-x-clip"
+      className="relative archive-hero-backdrop pt-20 sm:pt-24 pb-10 sm:pb-14 border-b border-[var(--ivory-divider)] overflow-x-clip"
     >
       {/* Subtle 3-Depth Ambient Light Motes behind Hero Showcase */}
       <AmbientParticlesCanvas
@@ -696,7 +628,7 @@ export function ArchiveShelfHero({
         className="absolute inset-0 w-full h-full z-0"
       />
 
-      <div className="archive-container relative z-10">
+      <div className="w-full max-w-[1580px] mx-auto px-3 sm:px-6 lg:px-8 relative z-10">
         {/* Framed Archival Mat Container (untransformed perspective stage) */}
         <div
           ref={frameOuterRef}
@@ -704,7 +636,7 @@ export function ArchiveShelfHero({
           onPointerEnter={handleHeroPointerMove}
           onPointerMove={handleHeroPointerMove}
           onPointerLeave={handleHeroPointerLeave}
-          className="p-2 sm:p-3 bg-[#FFFDF8] rounded-[26px] sm:rounded-[32px] border border-[#E6D9C9] shadow-[0_32px_72px_-36px_rgba(36,22,16,0.22)]"
+          className="p-2.5 sm:p-3.5 soft-ivory-mat rounded-[28px] sm:rounded-[34px]"
         >
           <div
             ref={stageRef}
@@ -714,7 +646,7 @@ export function ArchiveShelfHero({
             data-pointer-active={isStageHovered && pointerDepthEnabled ? 'true' : 'false'}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className="relative w-full h-[540px] sm:h-[620px] lg:h-[min(78vh,740px)] rounded-[20px] sm:rounded-[24px] overflow-hidden bg-[#241610]"
+            className="relative w-full h-[600px] sm:h-[680px] lg:h-[min(86vh,830px)] rounded-[20px] sm:rounded-[24px] overflow-hidden bg-[#1B232C]"
           >
             {/* Active Photograph with Overscanned Scroll + Pointer Depth Layers */}
             <div
@@ -750,21 +682,21 @@ export function ArchiveShelfHero({
               </div>
             </div>
 
-            {/* Warm Espresso Contrast Scrims */}
+            {/* Warm Espresso Editorial Contrast Scrims */}
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-[#1A0F0A]/88 via-[#1A0F0A]/26 to-[#1A0F0A]/22 pointer-events-none z-[2]"
+              className="absolute inset-0 bg-gradient-to-t from-[#1E140F]/86 via-[#1E140F]/24 to-[#241812]/16 pointer-events-none z-[2]"
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-r from-[#1A0F0A]/58 via-[#1A0F0A]/14 to-transparent pointer-events-none z-[2]"
+              className="absolute inset-0 bg-gradient-to-r from-[#1E140F]/56 via-[#1E140F]/14 to-transparent pointer-events-none z-[2]"
             />
 
             {/* Delicate Archival Inset Frame Line (Mid-Depth Parallax Plane) */}
             <div
               ref={midFrameRef}
               aria-hidden="true"
-              className="absolute inset-3.5 sm:inset-5 rounded-[14px] sm:rounded-[16px] border border-[#FAF6EE]/18 pointer-events-none z-[3]"
+              className="absolute inset-3.5 sm:inset-5 rounded-[14px] sm:rounded-[16px] border border-[#F5F2EC]/22 pointer-events-none z-[3]"
             />
 
             {/* Diffused Cursor-Following Exhibition Spotlight & Glass Sheen */}
@@ -776,92 +708,54 @@ export function ArchiveShelfHero({
                 style={{
                   opacity: 0,
                   backgroundImage:
-                    'radial-gradient(500px circle at var(--hero-spot-x, 50%) var(--hero-spot-y, 50%), rgba(153, 203, 240, 0.16), rgba(250, 246, 238, 0.08) 38%, transparent 72%), linear-gradient(var(--hero-glare-angle, 118deg), transparent 34%, rgba(250, 246, 238, 0.06) 50%, transparent 66%)',
+                    'radial-gradient(500px circle at var(--hero-spot-x, 50%) var(--hero-spot-y, 50%), rgba(185, 212, 236, 0.2), rgba(255, 248, 236, 0.1) 38%, transparent 72%), linear-gradient(var(--hero-glare-angle, 118deg), transparent 34%, rgba(255, 255, 255, 0.09) 50%, transparent 66%)',
                 }}
                 className="absolute inset-0 pointer-events-none z-[4]"
               />
             )}
 
-            {/* Floating Layered 3D Companion Memory Plates (desktop lg+, distinct translateZ depths) */}
-            {(prevSlide || nextSlide) && (
-              <div
-                style={{ perspective: '1200px', transformStyle: 'preserve-3d' }}
-                className="hidden lg:block absolute top-20 right-10 xl:right-12 w-[346px] xl:w-[392px] h-[272px] xl:h-[304px] z-[15] pointer-events-none"
-              >
-                {prevSlide && (
-                  <button
-                    ref={prevPlateRef}
-                    type="button"
-                    data-testid="hero-depth-plate-prev"
-                    onMouseEnter={() => {
-                      hoveredPlateRef.current = 'prev';
-                    }}
-                    onMouseLeave={() => {
-                      if (hoveredPlateRef.current === 'prev') hoveredPlateRef.current = null;
-                    }}
-                    onClick={() => goToRelative(-1, true)}
-                    aria-label={`View previous memory: ${prevSlide.event.title}`}
-                    className="pointer-events-auto group/plate absolute top-0 left-0 w-[166px] xl:w-[186px] p-1.5 rounded-[14px] bg-[#FFFDF8]/92 border border-[#FAF6EE]/45 shadow-[0_22px_46px_-18px_rgba(15,8,5,0.62)] hover:border-[#75B6E2] transition-colors duration-300 cursor-pointer text-left"
-                  >
-                    <div className="relative aspect-[4/3] w-full rounded-[9px] overflow-hidden bg-[#241610]">
-                      <img
-                        src={prevSlide.imageUrl}
-                        alt={prevSlide.event.title}
-                        loading="eager"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover group-hover/plate:scale-105 transition-transform duration-500 ease-out"
-                      />
-                    </div>
-                    <div className="px-1.5 pt-1.5 pb-0.5 flex items-center justify-between gap-2">
-                      <span className="truncate font-serif text-[13px] text-[#241610] leading-tight">
-                        {prevSlide.event.title}
+            {/* Shared 3D spatial depth constellation: archival photographic prints suspended across Z-planes */}
+            <div
+              className={`archive-memory-installation${isInViewport ? ' is-live' : ''}${shouldReduceMotion ? ' is-static' : ''}`}
+              ref={memorySceneRef}
+              data-testid="archive-memory-installation"
+              role="group"
+              aria-label="Floating archival event photographs"
+              style={{ transformStyle: 'preserve-3d' }}
+            >
+              <div className="archive-memory-installation__light" aria-hidden="true" />
+              {memorySlides.map((slide, index) => {
+                const isFocused = hoveredMemoryId === slide.event.id || slide.event.id === currentEvent.id;
+                return (
+                  <Fragment key={`print-${slide.event.id}`}>
+                    <span className={`archive-memory-print-shadow archive-memory-print-shadow--${index + 1} archive-memory-print--${index + 1}${isFocused ? ' is-raised' : ''}`} aria-hidden="true" />
+                    <button
+                      type="button"
+                      className={`archive-memory-print archive-memory-print--${index + 1}${isFocused ? ' is-focused' : ''}${slide.event.id === currentEvent.id ? ' is-current' : ''}`}
+                      data-memory-cursor
+                      aria-label={`Open event: ${slide.event.title}`}
+                      onPointerEnter={() => setHoveredMemoryId(slide.event.id)}
+                      onPointerLeave={() => setHoveredMemoryId(null)}
+                      onFocus={() => setHoveredMemoryId(slide.event.id)}
+                      onBlur={() => setHoveredMemoryId(null)}
+                      onClick={() => onOpenEvent(slide.event)}
+                    >
+                    <span className={`archive-memory-print__float archive-memory-print__float--${index + 1}`}>
+                      <span className="archive-memory-print__surface">
+                        <span className="archive-memory-print__mat">
+                          <ArchivalImage src={slide.imageUrl} alt={slide.alt} loading={index < 2 ? 'eager' : 'lazy'} skeletonTone="light" className="archive-memory-print__image" imgClassName="object-cover" />
+                          <span className="archive-memory-print__sheen" aria-hidden="true" />
+                        </span>
+                        <span className="archive-memory-print__caption">
+                          <span>{slide.event.title}</span><span>{getEventYear(slide.event.date)}</span>
+                        </span>
                       </span>
-                      <span className="font-mono text-[9px] text-[#846A5A] tabular-nums shrink-0">
-                        {getEventYear(prevSlide.event.date)}
-                      </span>
-                    </div>
+                    </span>
                   </button>
-                )}
-
-                {nextSlide && (
-                  <button
-                    ref={nextPlateRef}
-                    type="button"
-                    data-testid="hero-depth-plate-next"
-                    onMouseEnter={() => {
-                      hoveredPlateRef.current = 'next';
-                    }}
-                    onMouseLeave={() => {
-                      if (hoveredPlateRef.current === 'next') hoveredPlateRef.current = null;
-                    }}
-                    onClick={() => goToRelative(1, true)}
-                    aria-label={`View next memory: ${nextSlide.event.title}`}
-                    className="pointer-events-auto group/plate absolute bottom-0 right-0 w-[192px] xl:w-[214px] p-1.5 rounded-[15px] bg-[#FFFDF8]/96 border border-[#FAF6EE]/65 shadow-[0_30px_60px_-20px_rgba(15,8,5,0.72),0_0_0_1px_rgba(117,182,226,0.18)] hover:border-[#75B6E2] transition-colors duration-300 cursor-pointer text-left"
-                  >
-                    <div className="relative aspect-[16/10] w-full rounded-[10px] overflow-hidden bg-[#241610]">
-                      <img
-                        src={nextSlide.imageUrl}
-                        alt={nextSlide.event.title}
-                        loading="eager"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover group-hover/plate:scale-105 transition-transform duration-500 ease-out"
-                      />
-                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full liquid-glass-dark font-mono text-[9px] uppercase tracking-[0.12em] text-[#FAF6EE]">
-                        Up next
-                      </span>
-                    </div>
-                    <div className="px-1.5 pt-1.5 pb-0.5 flex items-center justify-between gap-2">
-                      <span className="truncate font-serif text-sm text-[#241610] leading-tight">
-                        {nextSlide.event.title}
-                      </span>
-                      <span className="font-mono text-[9px] text-[#3B85B8] tabular-nums shrink-0">
-                        {getEventYear(nextSlide.event.date)}
-                      </span>
-                    </div>
-                  </button>
-                )}
-              </div>
-            )}
+                  </Fragment>
+                );
+              })}
+            </div>
 
             {/* Foreground Metadata & Controls (Foreground Depth Plane) */}
             <div
@@ -870,11 +764,7 @@ export function ArchiveShelfHero({
             >
               {/* Top Pill Badges */}
               <div className="flex items-center justify-between gap-3">
-                <span className="liquid-glass-dark inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-[#FAF6EE]">
-                  <span
-                    aria-hidden="true"
-                    className="w-1.5 h-1.5 rounded-full bg-[#75B6E2]"
-                  />
+                <span className="glass-chocolate-panel inline-flex items-center px-4 py-1.5 rounded-full font-mono text-xs sm:text-[13px] uppercase tracking-[0.14em] text-[#FAF6EE]">
                   <span>Featured Event</span>
                 </span>
 
@@ -883,13 +773,13 @@ export function ArchiveShelfHero({
                     <span
                       data-testid="hero-slide-counter"
                       aria-live="polite"
-                      className="liquid-glass-dark px-3.5 py-1.5 rounded-full font-mono text-[11px] tabular-nums text-[#FAF6EE] tracking-[0.12em]"
+                      className="liquid-glass-dark px-4 py-1.5 rounded-full font-mono text-xs sm:text-[13px] tabular-nums text-[#F5F2EC] tracking-[0.1em]"
                     >
                       {counterLabel}
                     </span>
                   )}
                   {eventYear && (
-                    <span className="hidden sm:inline-flex liquid-glass-dark px-3.5 py-1.5 rounded-full font-mono text-[11px] tabular-nums text-[#DFD1C0]">
+                    <span className="hidden sm:inline-flex liquid-glass-dark px-4 py-1.5 rounded-full font-mono text-xs sm:text-[13px] tabular-nums text-[#C2DBEF]">
                       {eventYear}
                     </span>
                   )}
@@ -910,30 +800,30 @@ export function ArchiveShelfHero({
                         exit={shouldReduceMotion ? { opacity: 0 } : 'exit'}
                         transition={shouldReduceMotion ? { duration: 0.16 } : undefined}
                       >
-                        <h1 className="font-serif text-[clamp(2.2rem,4.8vw,4.25rem)] font-normal leading-[1.03] tracking-[-0.01em] text-[#FAF6EE]">
+                        <h1 className="font-serif text-[clamp(2.75rem,5.2vw,4.75rem)] font-normal leading-[1.03] tracking-[-0.02em] text-[#F5F2EC]">
                           {currentEvent.title}
                         </h1>
 
-                        <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs sm:text-[13px] text-[#DFD1C0] tabular-nums">
+                        <p className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-sm sm:text-[15px] text-[#E6EDF4] tabular-nums">
                           <span>{formatEditorialDate(currentEvent.date)}</span>
                           {currentEvent.venue && (
                             <>
-                              <span aria-hidden="true" className="text-[#FAF6EE]/40">
+                              <span aria-hidden="true" className="text-[#F5F2EC]/44">
                                 ·
                               </span>
                               <span>{currentEvent.venue}</span>
                             </>
                           )}
-                          <span aria-hidden="true" className="text-[#FAF6EE]/40">
+                          <span aria-hidden="true" className="text-[#F5F2EC]/44">
                             ·
                           </span>
-                          <span className="text-[#75B6E2]">{currentEvent.category}</span>
+                          <span className="text-[#B9D4EC]">{currentEvent.category}</span>
                         </p>
                       </motion.div>
                     </AnimatePresence>
                   </div>
 
-                  {/* Gallery Prev/Next + Open Event CTA Pill with Magnetic Pull */}
+                  {/* Gallery Prev/Next + Open Event CTA Pill with Direction-Aware Liquid-Dome Hover */}
                   <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                     {slides.length > 1 && (
                       <div
@@ -941,46 +831,51 @@ export function ArchiveShelfHero({
                         role="group"
                         aria-label="Gallery navigation controls"
                       >
-                        <Magnet maxShift={5} radius={76}>
-                          <button
-                            type="button"
-                            onClick={() => goToRelative(-1, true)}
-                            aria-label="Previous event photograph"
-                            className="liquid-glass-dark inline-flex items-center justify-center w-11 h-11 rounded-full text-[#FAF6EE] hover:border-[#75B6E2] hover:text-[#75B6E2] active:scale-95 transition-colors duration-200 cursor-pointer"
-                          >
-                            <ChevronLeft className="w-4.5 h-4.5" aria-hidden="true" />
-                          </button>
-                        </Magnet>
-                        <Magnet maxShift={5} radius={76}>
-                          <button
-                            type="button"
-                            onClick={() => goToRelative(1, true)}
-                            aria-label="Next event photograph"
-                            className="liquid-glass-dark inline-flex items-center justify-center w-11 h-11 rounded-full text-[#FAF6EE] hover:border-[#75B6E2] hover:text-[#75B6E2] active:scale-95 transition-colors duration-200 cursor-pointer"
-                          >
-                            <ChevronRight className="w-4.5 h-4.5" aria-hidden="true" />
-                          </button>
-                        </Magnet>
+                        <LiquidHoverButton
+                          type="button"
+                          round
+                          tone="ivory"
+                          magneticX={4.5}
+                          magneticY={4.5}
+                          onClick={() => goToRelative(-1, true)}
+                          aria-label="Previous event photograph"
+                          className="liquid-glass-dark inline-flex items-center justify-center w-11 h-11 rounded-full text-[#F5F2EC] active:scale-95 cursor-pointer"
+                        >
+                          <ChevronLeft className="w-4.5 h-4.5" aria-hidden="true" />
+                        </LiquidHoverButton>
+                        <LiquidHoverButton
+                          type="button"
+                          round
+                          tone="ivory"
+                          magneticX={4.5}
+                          magneticY={4.5}
+                          onClick={() => goToRelative(1, true)}
+                          aria-label="Next event photograph"
+                          className="liquid-glass-dark inline-flex items-center justify-center w-11 h-11 rounded-full text-[#F5F2EC] active:scale-95 cursor-pointer"
+                        >
+                          <ChevronRight className="w-4.5 h-4.5" aria-hidden="true" />
+                        </LiquidHoverButton>
                       </div>
                     )}
 
-                    <Magnet maxShift={5} radius={110}>
-                      <button
-                        type="button"
-                        onPointerEnter={() => preloadEventAssets(currentEvent, 3)}
-                        onFocus={() => preloadEventAssets(currentEvent, 3)}
-                        onClick={() => onOpenEvent(currentEvent)}
-                        className="group/btn inline-flex items-center gap-3.5 pl-6 pr-2 py-2 rounded-full bg-[#FAF6EE] text-[#241610] text-sm font-medium hover:bg-[#FFFDF8] active:scale-[0.98] transition-all duration-200 cursor-pointer whitespace-nowrap shadow-[0_12px_28px_-14px_rgba(15,8,5,0.5)]"
-                      >
-                        <span>Open Event</span>
-                        <span className="w-9 h-9 rounded-full bg-[#241610] text-[#FAF6EE] group-hover/btn:bg-[#3B85B8] inline-flex items-center justify-center transition-colors duration-200">
-                          <ArrowRight
-                            className="w-4 h-4 transition-transform duration-200 group-hover/btn:translate-x-0.5"
-                            aria-hidden="true"
-                          />
-                        </span>
-                      </button>
-                    </Magnet>
+                    <LiquidHoverButton
+                      type="button"
+                      tone="light-blue"
+                      magneticX={5}
+                      magneticY={3.5}
+                      onPointerEnter={() => preloadEventAssets(currentEvent, 3)}
+                      onFocus={() => preloadEventAssets(currentEvent, 3)}
+                      onClick={() => onOpenEvent(currentEvent)}
+                      className="group/btn inline-flex items-center gap-3.5 pl-6 pr-2 py-2 rounded-full bg-[#F7F4EE]/92 border border-white/80 text-[#242E38] text-[15px] font-medium active:scale-[0.98] cursor-pointer whitespace-nowrap shadow-[0_14px_30px_-14px_rgba(14,21,28,0.68)]"
+                    >
+                      <span>Open Event</span>
+                      <span className="w-9 h-9 rounded-full bg-[#242E38] text-[#F5F2EC] group-hover/btn:bg-[#242E38] group-hover/btn:text-[#B9D4EC] inline-flex items-center justify-center transition-colors duration-250">
+                        <ArrowRight
+                          className="w-4 h-4 transition-transform duration-500 ease-[cubic-bezier(0.13,0.93,0.13,0.93)] group-hover/btn:translate-x-0.5"
+                          aria-hidden="true"
+                        />
+                      </span>
+                    </LiquidHoverButton>
                   </div>
                 </div>
 
@@ -1010,9 +905,9 @@ export function ArchiveShelfHero({
                           onClick={() => goToIndex(idx)}
                           className="group/seg relative py-2 cursor-pointer focus:outline-none"
                         >
-                          <span className="relative block w-full h-[2px] rounded-full bg-[#FAF6EE]/25 group-hover/seg:bg-[#FAF6EE]/50 overflow-hidden transition-colors">
+                          <span className="relative block w-full h-[2px] rounded-full bg-[#F5F2EC]/26 group-hover/seg:bg-[#F5F2EC]/50 overflow-hidden transition-colors">
                             {isPast && (
-                              <span className="absolute inset-0 bg-[#FAF6EE]/80" />
+                              <span className="absolute inset-0 bg-[#F5F2EC]/78" />
                             )}
                             {isActive && (
                               <motion.span
@@ -1028,7 +923,7 @@ export function ArchiveShelfHero({
                                     : { duration: 0.32, ease: EASE_EDITORIAL }
                                 }
                                 style={{ transformOrigin: '0% 50%' }}
-                                className="absolute inset-0 bg-[#75B6E2]"
+                                className="absolute inset-0 bg-[#9BC0E0]"
                               />
                             )}
                           </span>

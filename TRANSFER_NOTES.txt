@@ -1,0 +1,13 @@
+ADWORDS MOMENTS — GOOGLE AI STUDIO TRANSFER
+
+This archive contains the project source from the uploaded Memory-site.rar working copy.
+Source branch recorded in the archive: cinematic-enhancements
+Base commit recorded in the archive: 2aca298 (feat: enhance 3D cinematic depth in archival views)
+The working copy also included uncommitted modifications and two untracked source components. Those current files are included here.
+
+Included: React/TypeScript source, assets, package.json, bun.lock, Vite/TypeScript configuration, environment example and project metadata.
+Excluded: .git history, node_modules, dist build output, and .agents Codex-specific skills.
+
+To use this package as a replacement, keep a backup of the existing AI Studio project, then replace its application files with the contents of this archive. Reinstall dependencies from package.json in the target environment. Do not copy local node_modules from Windows.
+
+Environment: .env.example is a template only. No populated .env file was present in the uploaded archive.

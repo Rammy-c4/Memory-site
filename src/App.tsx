@@ -8,7 +8,6 @@ import {
 import { MotionConfig } from 'motion/react';
 import { useGSAP } from '@gsap/react';
 import {
-  GSAP_EASE,
   ScrollTrigger,
   ensureGsapPlugins,
   getPrefersReducedMotion,
@@ -32,11 +31,13 @@ import {
   parseHashRoute,
   serializeHashRoute,
 } from './utils/archiveLogic';
+import type { RectBox } from './utils/motion';
 import {
-  compute3DRouteTransition,
-  getRouteTransitionDirection,
-  type RectBox,
-} from './utils/motion';
+  computeSeamlessTransitionMotion,
+  getSeamlessDirection,
+  shouldRunSeamlessTransition,
+  type SeamlessDirection,
+} from './utils/pageTransition';
 import { AdminDashboard } from './components/AdminDashboard';
 import { ArchiveSkeleton } from './components/ArchiveSkeleton';
 import { EventDetailView } from './components/EventDetailView';
@@ -44,6 +45,10 @@ import { ExploreView } from './components/ExploreView';
 import { HomeView } from './components/HomeView';
 import { MediaViewerModal } from './components/MediaViewerModal';
 import { OurStoryView } from './components/OurStoryView';
+import {
+  SeamlessPageTransitionLayer,
+  type SeamlessTransitionHandle,
+} from './components/SeamlessPageTransitionLayer';
 import { PublicFooter } from './components/PublicFooter';
 import { PublicHeader } from './components/PublicHeader';
 
@@ -67,15 +72,20 @@ function AppContent({ route, setRoute, viewer, setViewer }: AppContentProps) {
   const [events, setEvents] = useState<ArchiveEvent[]>([]);
   const [collections, setCollections] = useState<CuratedCollection[]>([]);
   const [loading, setLoading] = useState(true);
+
   const currentRouteRef = useRef<PublicRoute>(route);
   const scrollHistoryRef = useRef<Map<string, number>>(new Map());
   const routeStageRef = useRef<HTMLDivElement | null>(null);
-  const transitionDirectionRef = useRef<1 | -1>(1);
+  const seamlessLayerRef = useRef<SeamlessTransitionHandle | null>(null);
+  const transitionDirectionRef = useRef<SeamlessDirection>(1);
+  const shouldAnimateStageRef = useRef(false);
   const hasMountedRouteRef = useRef(false);
 
   useEffect(() => {
     currentRouteRef.current = route;
   }, [route]);
+
+  const publishedEvents = useMemo(() => getPublishedEvents(events), [events]);
 
   const loadArchive = useCallback(async () => {
     const [loadedEvents, loadedCollections] = await Promise.all([
@@ -101,8 +111,27 @@ function AppContent({ route, setRoute, viewer, setViewer }: AppContentProps) {
         return;
       }
 
-      transitionDirectionRef.current = getRouteTransitionDirection(prev.view, next.view);
-      scrollHistoryRef.current.set(prevHash, window.scrollY);
+      const currentScrollY = window.scrollY;
+      scrollHistoryRef.current.set(prevHash, currentScrollY);
+      const dir = getSeamlessDirection(prev, next);
+      transitionDirectionRef.current = dir;
+
+      const animate = shouldRunSeamlessTransition(
+        prev,
+        next,
+        getPrefersReducedMotion()
+      );
+      shouldAnimateStageRef.current = animate;
+      if (animate) {
+        seamlessLayerRef.current?.triggerOutgoingSnapshot(
+          routeStageRef.current,
+          currentScrollY,
+          dir
+        );
+      } else {
+        seamlessLayerRef.current?.clear();
+      }
+
       currentRouteRef.current = next;
       setRoute(next);
 
@@ -142,33 +171,39 @@ function AppContent({ route, setRoute, viewer, setViewer }: AppContentProps) {
         return;
       }
 
-      if (!stage || getPrefersReducedMotion()) {
+      const reduced = getPrefersReducedMotion();
+      if (!stage || reduced || !shouldAnimateStageRef.current) {
+        shouldAnimateStageRef.current = false;
         refreshScrollTriggers();
         return;
       }
 
-      const cfg = compute3DRouteTransition(transitionDirectionRef.current, false);
+      shouldAnimateStageRef.current = false;
+      const cfg = computeSeamlessTransitionMotion(
+        transitionDirectionRef.current,
+        false
+      );
+
+      gsap.killTweensOf(stage);
+      stage.setAttribute('data-stage-transitioning', 'true');
       gsap.fromTo(
         stage,
         {
-          opacity: 0,
-          x: cfg.fromX * 0.5,
-          y: cfg.fromY,
-          rotationY: cfg.fromRotateY * 0.55,
-          scale: 0.992,
-          transformPerspective: cfg.perspectivePx,
-          transformOrigin: cfg.transformOrigin,
+          x: `${cfg.enterFromXvw}vw`,
+          scale: cfg.enterFromScale,
+          clipPath: cfg.enterFromClipPath,
+          transformOrigin: cfg.direction > 0 ? '82% 48%' : '18% 48%',
+          force3D: true,
         },
         {
-          opacity: 1,
-          x: 0,
-          y: 0,
-          rotationY: 0,
+          x: '0vw',
           scale: 1,
-          duration: 0.38,
-          ease: GSAP_EASE.editorial,
-          clearProps: 'transform,opacity,transformOrigin',
+          clipPath: cfg.enterToClipPath,
+          duration: cfg.enterDurationSec,
+          ease: 'power3.inOut',
+          clearProps: 'transform,clipPath,transformOrigin',
           onComplete: () => {
+            stage.removeAttribute('data-stage-transitioning');
             refreshScrollTriggers();
             ScrollTrigger.refresh();
           },
@@ -182,13 +217,44 @@ function AppContent({ route, setRoute, viewer, setViewer }: AppContentProps) {
     (nextRoute: PublicRoute, sectionId?: string) => {
       const prev = currentRouteRef.current;
       const prevHash = serializeHashRoute(prev);
-      if (typeof window !== 'undefined') {
-        scrollHistoryRef.current.set(prevHash, window.scrollY);
+      const nextHash = serializeHashRoute(nextRoute);
+
+      if (prevHash === nextHash) {
+        if (sectionId) {
+          const el = document.getElementById(sectionId);
+          if (el) {
+            scrollTo(el, { offset: -72 });
+            return;
+          }
+        }
+        scrollTo(0, { immediate: false });
+        return;
       }
 
-      transitionDirectionRef.current = getRouteTransitionDirection(prev.view, nextRoute.view);
+      const currentScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
+      scrollHistoryRef.current.set(prevHash, currentScrollY);
+
+      const dir = getSeamlessDirection(prev, nextRoute);
+      transitionDirectionRef.current = dir;
+
+      const animate = shouldRunSeamlessTransition(
+        prev,
+        nextRoute,
+        getPrefersReducedMotion()
+      );
+      shouldAnimateStageRef.current = animate;
+
+      if (animate) {
+        seamlessLayerRef.current?.triggerOutgoingSnapshot(
+          routeStageRef.current,
+          currentScrollY,
+          dir
+        );
+      } else {
+        seamlessLayerRef.current?.clear();
+      }
+
       currentRouteRef.current = nextRoute;
-      const nextHash = serializeHashRoute(nextRoute);
       if (window.location.hash !== nextHash) {
         window.location.hash = nextHash;
       }
@@ -207,8 +273,6 @@ function AppContent({ route, setRoute, viewer, setViewer }: AppContentProps) {
     },
     [setRoute, scrollTo]
   );
-
-  const publishedEvents = useMemo(() => getPublishedEvents(events), [events]);
 
   const totalMediaPlates = useMemo(
     () => publishedEvents.reduce((sum, evt) => sum + evt.media.length, 0),
@@ -309,24 +373,24 @@ function AppContent({ route, setRoute, viewer, setViewer }: AppContentProps) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen flex flex-col bg-[#FAF6EE] text-[#241610] overflow-x-clip">
+      <div className="min-h-screen flex flex-col archive-page-canvas text-[#241812] overflow-x-clip">
         <PublicHeader
           route={route}
           events={publishedEvents}
           onNavigate={(r, sectionId) => navigate(r, sectionId)}
         />
 
-        <main className="flex-1">
+        <main className="flex-1 relative z-[10] isolate">
           <div
             ref={routeStageRef}
             key={routeKey}
             data-testid="archive-route-stage"
             data-route-view={route.view}
+            className="min-h-screen"
           >
             {route.view === 'home' && (
               <HomeView
                 events={publishedEvents}
-                collections={collections}
                 onNavigate={(r) => navigate(r)}
                 onOpenMedia={(items, index, eventTitle, sourceRect) =>
                   setViewer({ items, index, initialIndex: index, eventTitle, sourceRect })
@@ -371,6 +435,8 @@ function AppContent({ route, setRoute, viewer, setViewer }: AppContentProps) {
           totalMediaPlates={totalMediaPlates}
           onNavigate={(r, sectionId) => navigate(r, sectionId)}
         />
+
+        <SeamlessPageTransitionLayer ref={seamlessLayerRef} />
 
         <MediaViewerModal
           items={viewer?.items ?? []}

@@ -255,14 +255,14 @@ export function MediaViewerModal({
           role="dialog"
           aria-modal="true"
           aria-label={`Media viewer: ${currentItem.title}`}
-          className="fixed inset-0 z-50 bg-[#160E0A]/96 backdrop-blur-md text-[#FAF6EE] flex flex-col"
+          className="fixed inset-0 z-[80] bg-[#121820]/94 backdrop-blur-md text-[#F5F2EC] flex flex-col"
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
           {/* Top Bar */}
-          <div className="flex items-center justify-between gap-4 px-5 sm:px-8 h-16 border-b border-[#FAF6EE]/10 shrink-0 bg-[#160E0A]/85">
-            <div className="min-w-0 flex items-center gap-3 text-xs sm:text-sm text-[#C4B2A4]">
-              <span className="font-mono tabular-nums text-[#FAF6EE]">
+          <div className="flex items-center justify-between gap-4 px-5 sm:px-8 h-16 border-b border-[#DCE8F4]/14 shrink-0 bg-[#182029]/86">
+            <div className="min-w-0 flex items-center gap-3 text-sm sm:text-[15px] text-[#C8D3DE]">
+              <span className="font-mono tabular-nums text-[#F5F2EC]">
                 {String(activeIndex + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}
               </span>
               {eventTitle && (
@@ -274,7 +274,7 @@ export function MediaViewerModal({
               {currentItem.type === 'video' && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1.5 text-[#75B6E2]">
+                  <span className="inline-flex items-center gap-1.5 text-[#B9D4EC]">
                     <Film className="w-3.5 h-3.5" aria-hidden="true" />
                     Video Highlight
                   </span>
@@ -291,8 +291,8 @@ export function MediaViewerModal({
                   aria-pressed={isZoomed}
                   className={`inline-flex items-center justify-center w-10 h-10 rounded-full border transition-colors duration-200 cursor-pointer ${
                     isZoomed
-                      ? 'bg-[#75B6E2] text-[#160E0A] border-[#75B6E2]'
-                      : 'border-[#FAF6EE]/18 text-[#FAF6EE] hover:border-[#75B6E2] hover:text-[#75B6E2]'
+                      ? 'bg-[#9BC0E0] text-[#1B232C] border-[#9BC0E0]'
+                      : 'border-[#DCE8F4]/22 text-[#F5F2EC] hover:border-[#B9D4EC] hover:text-[#B9D4EC]'
                   }`}
                 >
                   {isZoomed ? (
@@ -307,7 +307,7 @@ export function MediaViewerModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close media viewer"
-                className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-[#FAF6EE]/18 text-[#FAF6EE] hover:bg-[#FAF6EE] hover:text-[#160E0A] transition-colors duration-200 cursor-pointer"
+                className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-[#DCE8F4]/22 text-[#F5F2EC] hover:bg-[#9BC0E0] hover:text-[#1B232C] hover:border-[#9BC0E0] transition-colors duration-200 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -324,7 +324,7 @@ export function MediaViewerModal({
                 type="button"
                 onClick={handlePrev}
                 aria-label="Previous media item"
-                className="hidden sm:inline-flex items-center justify-center w-11 h-11 rounded-full absolute left-5 top-1/2 -translate-y-1/2 liquid-glass-dark text-[#FAF6EE] hover:bg-[#75B6E2] hover:text-[#160E0A] hover:border-[#75B6E2] transition-colors duration-200 cursor-pointer z-20"
+                className="hidden sm:inline-flex items-center justify-center w-11 h-11 rounded-full absolute left-5 top-1/2 -translate-y-1/2 liquid-glass-dark text-[#F5F2EC] hover:bg-[#9BC0E0] hover:text-[#1B232C] hover:border-[#9BC0E0] transition-colors duration-200 cursor-pointer z-20"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -420,7 +420,7 @@ export function MediaViewerModal({
                 type="button"
                 onClick={handleNext}
                 aria-label="Next media item"
-                className="hidden sm:inline-flex items-center justify-center w-11 h-11 rounded-full absolute right-5 top-1/2 -translate-y-1/2 liquid-glass-dark text-[#FAF6EE] hover:bg-[#75B6E2] hover:text-[#160E0A] hover:border-[#75B6E2] transition-colors duration-200 cursor-pointer z-20"
+                className="hidden sm:inline-flex items-center justify-center w-11 h-11 rounded-full absolute right-5 top-1/2 -translate-y-1/2 liquid-glass-dark text-[#F5F2EC] hover:bg-[#9BC0E0] hover:text-[#1B232C] hover:border-[#9BC0E0] transition-colors duration-200 cursor-pointer z-20"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
@@ -428,18 +428,18 @@ export function MediaViewerModal({
           </div>
 
           {/* Bottom Caption & Filmstrip */}
-          <div className="px-5 sm:px-8 py-4 border-t border-[#FAF6EE]/10 bg-[#160E0A]/90 shrink-0">
+          <div className="px-5 sm:px-8 py-4 border-t border-[#DCE8F4]/14 bg-[#182029]/92 shrink-0">
             <div className="max-w-6xl mx-auto flex flex-col lg:flex-row lg:items-end justify-between gap-4">
               <div className="min-w-0">
-                <h3 className="font-serif text-xl sm:text-2xl font-normal text-[#FAF6EE] leading-snug">
+                <h3 className="font-serif text-2xl sm:text-[28px] font-normal text-[#F5F2EC] leading-snug">
                   {currentItem.title}
                 </h3>
                 {currentItem.caption && (
-                  <p className="mt-1 text-sm text-[#C4B2A4] leading-relaxed max-w-2xl">
+                  <p className="mt-1 text-[15px] text-[#C8D3DE] leading-relaxed max-w-2xl">
                     {currentItem.caption}
                   </p>
                 )}
-                <p className="mt-1.5 text-xs text-[#9C8778] font-mono tabular-nums">
+                <p className="mt-1.5 text-[13px] text-[#AEBCC9] font-mono tabular-nums">
                   {currentItem.credit} · {formatEditorialDate(currentItem.capturedAt)}
                   {currentItem.cameraNote ? ` · ${currentItem.cameraNote}` : ''}
                 </p>
@@ -462,10 +462,10 @@ export function MediaViewerModal({
                         aria-selected={isCurrent}
                         aria-label={`Jump to ${item.title}`}
                         onClick={() => navigateTo(idx)}
-                        className={`relative w-14 h-10 overflow-hidden border transition-all duration-200 cursor-pointer shrink-0 ${
+                        className={`relative w-14 h-10 rounded-[6px] overflow-hidden border transition-all duration-200 cursor-pointer shrink-0 ${
                           isCurrent
-                            ? 'border-[#75B6E2] opacity-100 scale-105'
-                            : 'border-[#FAF6EE]/18 opacity-50 hover:opacity-85'
+                            ? 'border-[#9BC0E0] opacity-100 scale-105'
+                            : 'border-[#DCE8F4]/20 opacity-50 hover:opacity-85'
                         }`}
                       >
                         <img
@@ -475,8 +475,8 @@ export function MediaViewerModal({
                           className="w-full h-full object-cover"
                         />
                         {item.type === 'video' && (
-                          <span className="absolute inset-0 bg-[#160E0A]/40 flex items-center justify-center">
-                            <Play className="w-3 h-3 text-[#FAF6EE]" aria-hidden="true" />
+                          <span className="absolute inset-0 bg-[#121820]/45 flex items-center justify-center">
+                            <Play className="w-3 h-3 text-[#F5F2EC]" aria-hidden="true" />
                           </span>
                         )}
                       </button>
@@ -486,11 +486,11 @@ export function MediaViewerModal({
               )}
 
               {items.length > 1 && (
-                <div className="flex sm:hidden items-center justify-between gap-3 pt-2 border-t border-[#FAF6EE]/10">
+                <div className="flex sm:hidden items-center justify-between gap-3 pt-2 border-t border-[#DCE8F4]/14">
                   <button
                     type="button"
                     onClick={handlePrev}
-                    className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-full border border-[#FAF6EE]/20 text-sm text-[#FAF6EE]"
+                    className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-full border border-[#DCE8F4]/22 text-sm text-[#F5F2EC]"
                   >
                     <ChevronLeft className="w-4 h-4" />
                     Previous
@@ -498,7 +498,7 @@ export function MediaViewerModal({
                   <button
                     type="button"
                     onClick={handleNext}
-                    className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-full border border-[#FAF6EE]/20 text-sm text-[#FAF6EE]"
+                    className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-full border border-[#DCE8F4]/22 text-sm text-[#F5F2EC]"
                   >
                     Next
                     <ChevronRight className="w-4 h-4" />

@@ -1,12 +1,12 @@
 export function ArchiveSkeleton() {
   return (
     <div
-      className="min-h-screen bg-[#FAF6EE] text-[#241610]"
+      className="min-h-screen archive-page-canvas text-[#2B2A28]"
       role="status"
       aria-label="Loading archive"
     >
       <div className="pt-24 sm:pt-28 pb-12 archive-container">
-        <div className="p-2.5 sm:p-3 bg-[#FFFDF8] rounded-[28px] sm:rounded-[34px] border border-[#E6D9C9]">
+        <div className="p-2.5 sm:p-3 soft-ivory-mat rounded-[28px] sm:rounded-[34px]">
           <div className="h-[540px] sm:h-[620px] lg:h-[min(78vh,740px)] rounded-[20px] sm:rounded-[24px] archival-shimmer-dark overflow-hidden" />
         </div>
       </div>

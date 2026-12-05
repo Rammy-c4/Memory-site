@@ -182,19 +182,24 @@ export function ScrollMemoryJourney({
   // Mobile, tablet, or reduced-motion: crisp, natural vertical archival plates (zero sticky lock)
   if (!is3DEnabled || journeyEvents.length === 1) {
     return (
-      <div data-testid="scroll-memory-journey-stack" className="mt-10 space-y-8">
+      <div
+        data-testid="scroll-memory-journey-stack"
+        className="history-mobile-timeline mt-10 space-y-8"
+      >
         {journeyEvents.map((event, idx) => {
           const locationLabel = [event.venue, event.location].filter(Boolean).join(' · ');
           return (
             <article
               key={event.id}
               data-testid="history-timeline-item"
-              className="bg-[#FAF6EE] border border-[#DFD1C0] shadow-[0_18px_42px_-28px_rgba(36,22,16,0.22)] p-5 sm:p-7"
+              className="history-mobile-card bg-[#FAF6EE] border border-[#DFD1C0] shadow-[0_18px_42px_-28px_rgba(36,22,16,0.22)] p-5 sm:p-7"
             >
               <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
                 <div className="md:col-span-6">
                   <button
                     type="button"
+                    data-memory-cursor
+                    data-cursor-label="VIEW MEMORY"
                     onClick={() => onOpenEvent(event)}
                     aria-label={`Open event: ${event.title}`}
                     className="group relative block w-full aspect-[16/10] overflow-hidden bg-[#FFFDF8] p-2 border border-[#DFD1C0] hover:border-[#75B6E2] transition-colors cursor-pointer text-left"
@@ -302,6 +307,8 @@ export function ScrollMemoryJourney({
                         <button
                           type="button"
                           data-testid={isCurrent ? 'memory-journey-card-active' : undefined}
+                          data-memory-cursor
+                          data-cursor-label="VIEW MEMORY"
                           onPointerEnter={() => preloadEventAssets(event, 2)}
                           onFocus={() => preloadEventAssets(event, 2)}
                           onClick={() => onOpenEvent(event)}

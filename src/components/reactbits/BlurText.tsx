@@ -26,7 +26,7 @@ interface BlurTextProps {
 export function BlurText({
   text,
   accentWord,
-  accentClassName = 'italic text-[#3B85B8]',
+  accentClassName = 'italic text-[#4A7497]',
   as = 'h2',
   className = '',
   triggerOnScroll = true,

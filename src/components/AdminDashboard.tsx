@@ -131,7 +131,7 @@ export function AdminDashboard({
   };
 
   return (
-    <div className="min-h-screen bg-[#F3F0EA] text-[#171614] flex flex-col">
+    <div className="min-h-screen archive-page-canvas text-[#171614] flex flex-col">
       {/* Dedicated Separate Admin Header */}
       <header className="bg-[#141312] text-[#F6F3EE] border-b border-[#2A2825]">
         <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-6">
@@ -155,7 +155,7 @@ export function AdminDashboard({
       </header>
 
       {/* Honest Firebase-Readiness Notice */}
-      <div className="bg-[#EBE6DD] border-b border-[#DCD6CB]">
+      <div className="bg-[var(--ivory-canvas-soft)] border-b border-[var(--ivory-divider)]">
         <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#4C4740]">
           <p className="inline-flex items-start sm:items-center gap-2">
             <Info className="w-4 h-4 text-[#8C643C] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
@@ -182,7 +182,7 @@ export function AdminDashboard({
       {/* Admin Workspace Body */}
       <main className="flex-1 max-w-[1360px] w-full mx-auto px-5 sm:px-8 lg:px-12 py-10 space-y-8">
         {/* Top Metrics Strip & Primary Controls */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[#DCD6CB]">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[var(--ivory-divider)]">
           <div>
             <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#171614]">
               Archive Administration
@@ -272,7 +272,7 @@ export function AdminDashboard({
               onSubmit={formMode === 'create' ? handleCreateSubmit : handleEditSubmit}
             />
           ) : (
-            <section aria-label="Event management table" className="bg-white border border-[#DCD6CB]">
+            <section aria-label="Event management table" className="bg-[var(--ivory-surface)] border border-[var(--ivory-border)] rounded-xl overflow-hidden shadow-[var(--ivory-shadow-soft)]">
               {/* Status Filter Bar */}
               <div className="px-6 py-4 border-b border-[#E6E0D6] flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-2" role="group" aria-label="Filter events by status">

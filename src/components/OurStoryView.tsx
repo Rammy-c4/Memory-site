@@ -13,6 +13,7 @@ import { formatEditorialDate, getHistoricalEvents } from '../utils/archiveLogic'
 import { preloadEventAssets } from '../utils/imagePreload';
 import { ArchivalImage } from './ArchivalImage';
 import { ScrollParallaxFrame } from './InteractiveDepth';
+import { LiquidHoverButton } from './LiquidHoverControl';
 import { BlurText, TiltedCard } from './reactbits';
 
 interface OurStoryViewProps {
@@ -58,24 +59,24 @@ export function OurStoryView({
 
   return (
     <div ref={rootRef} className="pt-28 pb-24 archive-container">
-      <header className="pb-10 border-b border-[#DFD1C0]">
+      <header className="pb-10 border-b border-[var(--ivory-divider)]">
         <BlurText
           text="Our Story"
           accentWord="Story"
           as="h1"
           triggerOnScroll={false}
-          className="font-serif text-4xl sm:text-5xl lg:text-[54px] font-normal text-[#241610] leading-[1.04] tracking-[-0.01em]"
+          className="font-serif text-4xl sm:text-5xl lg:text-[60px] font-normal text-[#2B2A28] leading-[1.04] tracking-[-0.015em]"
         />
-        <p className="mt-4 text-base text-[#5C4538] leading-relaxed max-w-xl">
+        <p className="mt-4 text-[17px] sm:text-lg text-[#595550] leading-relaxed max-w-2xl">
           ADWORDS moments is a public digital archive of our events, photographs, and video
           recordings from 1998 to the present.
         </p>
 
-        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs text-[#846A5A] tabular-nums">
+        <div className="mt-6 inline-flex flex-wrap items-center gap-x-4 gap-y-1.5 px-5 py-2.5 rounded-full soft-frosted-panel font-mono text-[13px] sm:text-sm text-[#595550] tabular-nums">
           <span>{events.length} Events</span>
-          <span aria-hidden="true">·</span>
+          <span aria-hidden="true" className="text-[#4A7497]">·</span>
           <span>{totalMediaPlates} Photographs & Videos</span>
-          <span aria-hidden="true">·</span>
+          <span aria-hidden="true" className="text-[#4A7497]">·</span>
           <span>1998 — 2026</span>
         </div>
       </header>
@@ -86,12 +87,13 @@ export function OurStoryView({
             <TiltedCard intensity={0.85} sheenTone="cream">
               <button
                 type="button"
+                data-memory-cursor
                 onPointerEnter={() => preloadEventAssets(firstPlate, 2)}
                 onFocus={() => preloadEventAssets(firstPlate, 2)}
                 onClick={() => onNavigate({ view: 'event', slug: firstPlate.slug })}
-                className="group w-full text-left flex flex-col bg-[#FFFDF8] border border-[#DFD1C0] hover:border-[#75B6E2] archive-card-surface cursor-pointer"
+                className="group w-full text-left flex flex-col p-2.5 sm:p-3 rounded-[24px] overflow-hidden border border-[var(--ivory-border)] hover:border-white archive-card-surface cursor-pointer"
               >
-                <div className="relative w-full aspect-[4/3] overflow-hidden bg-[#EFE6DA]">
+                <div className="relative w-full aspect-[4/3] rounded-[15px] overflow-hidden bg-[#DFD6CA]">
                   <ScrollParallaxFrame travelPercent={4}>
                     <ArchivalImage
                       src={firstPlate.coverImageUrl}
@@ -103,17 +105,17 @@ export function OurStoryView({
                     />
                   </ScrollParallaxFrame>
                 </div>
-                <div className="px-6 py-5 flex items-baseline justify-between gap-4">
+                <div className="px-2.5 sm:px-3 pt-4 pb-2 flex items-baseline justify-between gap-4">
                   <div>
-                    <h2 className="font-serif text-2xl sm:text-[26px] font-normal text-[#241610] group-hover:text-[#3B85B8] transition-colors">
+                    <h2 className="boite-nav-glide-sm font-serif text-[26px] sm:text-[30px] font-normal text-[#2B2A28] group-hover:text-[#4A7497]">
                       {firstPlate.title}
                     </h2>
-                    <p className="mt-1 font-mono text-xs text-[#846A5A] tabular-nums">
+                    <p className="mt-1.5 font-mono text-[13px] sm:text-sm text-[#595550] tabular-nums">
                       {formatEditorialDate(firstPlate.date)} · {firstPlate.venue}
                     </p>
                   </div>
                   <ArrowUpRight
-                    className="w-4 h-4 text-[#3B85B8] opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+                    className="w-4 h-4 text-[#4A7497] opacity-0 -translate-x-1.5 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-500 ease-[cubic-bezier(0.13,0.93,0.13,0.93)] shrink-0"
                     aria-hidden="true"
                   />
                 </div>
@@ -127,12 +129,13 @@ export function OurStoryView({
             <TiltedCard intensity={0.85} sheenTone="cream">
               <button
                 type="button"
+                data-memory-cursor
                 onPointerEnter={() => preloadEventAssets(secondPlate, 2)}
                 onFocus={() => preloadEventAssets(secondPlate, 2)}
                 onClick={() => onNavigate({ view: 'event', slug: secondPlate.slug })}
-                className="group w-full text-left flex flex-col bg-[#FFFDF8] border border-[#DFD1C0] hover:border-[#75B6E2] archive-card-surface cursor-pointer"
+                className="group w-full text-left flex flex-col p-2.5 sm:p-3 rounded-[24px] overflow-hidden border border-[var(--ivory-border)] hover:border-white archive-card-surface cursor-pointer"
               >
-                <div className="relative w-full aspect-[4/3] overflow-hidden bg-[#EFE6DA]">
+                <div className="relative w-full aspect-[4/3] rounded-[15px] overflow-hidden bg-[#DFD6CA]">
                   <ScrollParallaxFrame travelPercent={4}>
                     <ArchivalImage
                       src={secondPlate.coverImageUrl}
@@ -144,17 +147,17 @@ export function OurStoryView({
                     />
                   </ScrollParallaxFrame>
                 </div>
-                <div className="px-6 py-5 flex items-baseline justify-between gap-4">
+                <div className="px-2.5 sm:px-3 pt-4 pb-2 flex items-baseline justify-between gap-4">
                   <div>
-                    <h2 className="font-serif text-2xl sm:text-[26px] font-normal text-[#241610] group-hover:text-[#3B85B8] transition-colors">
+                    <h2 className="boite-nav-glide-sm font-serif text-[26px] sm:text-[30px] font-normal text-[#2B2A28] group-hover:text-[#4A7497]">
                       {secondPlate.title}
                     </h2>
-                    <p className="mt-1 font-mono text-xs text-[#846A5A] tabular-nums">
+                    <p className="mt-1.5 font-mono text-[13px] sm:text-sm text-[#595550] tabular-nums">
                       {formatEditorialDate(secondPlate.date)} · {secondPlate.venue}
                     </p>
                   </div>
                   <ArrowUpRight
-                    className="w-4 h-4 text-[#3B85B8] opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+                    className="w-4 h-4 text-[#4A7497] opacity-0 -translate-x-1.5 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-500 ease-[cubic-bezier(0.13,0.93,0.13,0.93)] shrink-0"
                     aria-hidden="true"
                   />
                 </div>
@@ -164,18 +167,21 @@ export function OurStoryView({
         )}
       </section>
 
-      <div className="mt-14 pt-8 border-t border-[#DFD1C0] flex justify-start">
-        <button
+      <div className="mt-14 pt-8 border-t border-[var(--ivory-divider)] flex justify-start">
+        <LiquidHoverButton
           type="button"
+          tone="blue"
+          magneticX={4.5}
+          magneticY={3}
           onClick={() => onNavigate({ view: 'explore' })}
-          className="group inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#241610] text-[#FAF6EE] text-sm font-medium hover:bg-[#3B85B8] transition-colors cursor-pointer"
+          className="group inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#242E38] text-[#F5F2EC] text-[15px] font-medium cursor-pointer"
         >
-          Explore Events
+          <span>Explore Events</span>
           <ArrowRight
-            className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5"
+            className="w-4 h-4 transition-transform duration-500 ease-[cubic-bezier(0.13,0.93,0.13,0.93)] group-hover:translate-x-1"
             aria-hidden="true"
           />
-        </button>
+        </LiquidHoverButton>
       </div>
     </div>
   );

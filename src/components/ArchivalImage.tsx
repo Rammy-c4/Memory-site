@@ -44,15 +44,15 @@ export function ArchivalImage({
   if (hasError || !src) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-[#241610] text-[#DFD1C0] px-6 py-8 text-center ${className}`}
+        className={`flex flex-col items-center justify-center bg-[#182029] text-[#C8D3DE] px-6 py-8 text-center ${className}`}
         role="img"
         aria-label={alt}
       >
         <Camera className="w-6 h-6 mb-3 opacity-50" aria-hidden="true" />
-        <p className="font-serif text-lg tracking-wide text-[#FAF6EE]">
+        <p className="font-serif text-lg tracking-wide text-[#F5F2EC]">
           {fallbackTitle || alt}
         </p>
-        <p className="mt-1 text-xs text-[#A38A7A]">Archival plate unavailable</p>
+        <p className="mt-1 text-xs text-[#8FA1B3]">Archival plate unavailable</p>
       </div>
     );
   }
@@ -60,7 +60,7 @@ export function ArchivalImage({
   return (
     <div
       className={`relative overflow-hidden ${
-        skeletonTone === 'light' ? 'bg-[#EFE6DA]' : 'bg-[#241610]'
+        skeletonTone === 'light' ? 'bg-[var(--ivory-canvas-soft)]' : 'bg-[#182029]'
       } ${className}`}
     >
       {!isLoaded && (
